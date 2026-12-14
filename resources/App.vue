@@ -3,6 +3,7 @@
     id="vue"
     class="c-gradientEditor"
   >
+    <title-bar/>
     <div
       class="c-gradientEditor-rowOne u-grid"
     >
@@ -57,6 +58,7 @@ import selectColorSpace from './components/select-color-space.vue'
 import easingEdit from './components/easing-edit.vue'
 import easingPreview from './components/easing-preview.vue'
 import socialStuff from './components/social-stuff.vue'
+import titleBar from './components/title-bar.vue'
 import stepEdit from './components/step-edit.vue'
 import stopEdit from './components/stop-edit.vue'
 import misc from './components/mixins/misc'
@@ -80,6 +82,7 @@ export default {
     socialStuff,
     stepEdit,
     stopEdit,
+    titleBar,
   },
   created() {
     window.setGradientParams = paramsAsString => {
@@ -135,7 +138,7 @@ export default {
   height: 100vh;
   /* Whole-pixel spacing, so the three menus are exactly 112 pt wide and
      their arrows land on whole pixels */
-  padding: 16px;
+  padding: 0 16px 16px;
 }
 
 .c-gradientEditor-rowOne {
