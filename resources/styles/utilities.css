@@ -132,10 +132,10 @@ select.u-input {
 
 select.u-input:disabled {
   color: var(--color-label-disabled);
-  opacity: 0.6;
 }
 
-.u-input:focus-visible {
+/* :focus, not :focus-visible, which the legacy WebView may not support */
+.u-input:focus {
   box-shadow: 0 0 0 2px var(--color-focus);
 }
 
@@ -170,16 +170,4 @@ select.u-input:disabled {
   width: 16px;
   height: 16px;
   stroke-width: 1.5;
-}
-
-.u-icon--chevronUp {
-  position: absolute;
-  right: 0;
-  top: 0;
-}
-
-.u-icon--chevronDown {
-  position: absolute;
-  right: 0;
-  bottom: 0;
 }
