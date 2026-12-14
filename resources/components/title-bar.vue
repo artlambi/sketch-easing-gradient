@@ -63,8 +63,11 @@ export default {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 19px;
-  margin: 15px 0 12px;
+  /* The space around the row is padding, not margin, so all of it drags
+     the window: the full width, from the top edge down to the content */
+  height: 46px;
+  margin: 0 -15px;
+  padding: 15px 15px 12px;
   cursor: default;
   user-select: none;
   -webkit-user-select: none;
