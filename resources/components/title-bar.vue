@@ -55,13 +55,16 @@ export default {
 
 <style>
 /* Sketch-style header: title on the left, close button on the right, in
-   place of the macOS title bar and its traffic lights */
+   place of the macOS title bar and its traffic lights. Spacing and type as
+   in Sketch's own panels, such as Corner Settings: the close button 19 pt
+   square, 15 pt from the top and right, the title in 11 pt medium, and the
+   content 12 pt below. */
 .c-titleBar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 40px;
-  margin: 0 -8px 0 0;
+  height: 19px;
+  margin: 15px 0 12px;
   cursor: default;
   user-select: none;
   -webkit-user-select: none;
@@ -69,15 +72,15 @@ export default {
 
 .c-titleBar-title {
   color: var(--color-label);
-  font: 600 13px -apple-system;
+  font: 500 11px -apple-system;
 }
 
 .c-titleBar-close {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 25px;
-  height: 25px;
+  width: 19px;
+  height: 19px;
   padding: 0;
   border: none;
   background: none;
