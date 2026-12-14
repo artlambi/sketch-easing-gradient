@@ -57,7 +57,8 @@ export default {
 /* Sketch-style header: title on the left, close button on the right, in
    place of the macOS title bar and its traffic lights. Spacing and type as
    in Sketch's own panels, such as Corner Settings: the close button 19 pt
-   square, 15 pt from the top and right, the title in 11 pt medium, and the
+   square, 15 pt from the top and right, the title in 11 pt semibold (as
+   Sketch's MSPanelHostController sets it), and the
    content 12 pt below. */
 .c-titleBar {
   display: flex;
@@ -75,7 +76,7 @@ export default {
 
 .c-titleBar-title {
   color: var(--color-label);
-  font: 500 11px -apple-system;
+  font: 600 11px -apple-system;
 }
 
 .c-titleBar-close {
