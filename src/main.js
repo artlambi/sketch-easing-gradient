@@ -1,5 +1,6 @@
 import BrowserWindow from 'sketch-module-web-view'
 import * as helpers from './lib/helpers'
+import closeOnBlur from './lib/close-on-blur'
 
 const UI = require('sketch/ui') // eslint-disable-line import/no-unresolved
 const dom = require('sketch/dom') // eslint-disable-line import/no-unresolved
@@ -34,22 +35,7 @@ export function onEaseGradient() {
       browserWindow.show()
     })
 
-    // Close the window when you click elsewhere in Sketch. Switching to
-    // another app also takes focus away: keep the window then, and macOS
-    // shows it again when you come back. The check waits a moment because
-    // the window loses focus before Sketch reports that it's inactive.
-    browserWindow.on('blur', () => {
-      setTimeout(() => {
-        const sketchIsActive = NSApp.isActive() // eslint-disable-line no-undef
-        if (
-          sketchIsActive &&
-          !browserWindow.isDestroyed() &&
-          !browserWindow.isFocused()
-        ) {
-          browserWindow.close()
-        }
-      }, 100)
-    })
+    closeOnBlur(browserWindow)
 
     // Send gradient parameters to the webview once it's loaded
     webContents.once('did-finish-load', () => {
