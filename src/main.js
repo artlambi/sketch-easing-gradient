@@ -1,5 +1,6 @@
 import BrowserWindow from 'sketch-module-web-view'
 import * as helpers from './lib/helpers'
+import { setInterpolation } from './lib/color-interpolation'
 
 const UI = require('sketch/ui') // eslint-disable-line import/no-unresolved
 const dom = require('sketch/dom') // eslint-disable-line import/no-unresolved
@@ -51,6 +52,8 @@ export function onEaseGradient() {
     webContents.on('updateName', params => {
       const nameWithOutParams = selectedLayer.name.split('🌈')[0].trim()
       selectedLayer.name = `${nameWithOutParams} 🌈${params}`
+      // Keep Sketch's color mixing setting in step with the color space
+      setInterpolation(gradientFill, params.split(';')[1])
     })
 
     // Handler to update gradient of gradient layer
