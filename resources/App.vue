@@ -41,7 +41,7 @@
               v-else
             />
           </div>
-          <social-stuff/>
+          <copy-css/>
         </div>
       </div>
     </div>
@@ -57,7 +57,7 @@ import selectTimingAdvanced from './components/select-timing-advanced.vue'
 import selectColorSpace from './components/select-color-space.vue'
 import easingEdit from './components/easing-edit.vue'
 import easingPreview from './components/easing-preview.vue'
-import socialStuff from './components/social-stuff.vue'
+import copyCss from './components/copy-css.vue'
 import titleBar from './components/title-bar.vue'
 import stepEdit from './components/step-edit.vue'
 import stopEdit from './components/stop-edit.vue'
@@ -79,7 +79,7 @@ export default {
     selectColorSpace,
     easingEdit,
     easingPreview,
-    socialStuff,
+    copyCss,
     stepEdit,
     stopEdit,
     titleBar,

@@ -116,11 +116,6 @@ export function onEaseGradient() {
       browserWindow.close()
     })
 
-    // Handler to open url
-    webContents.on('openUrl', url => {
-      helpers.openUrl(url)
-    })
-
     // Handler to show message
     webContents.on('showMessage', msg => {
       UI.message(`🌈 ${msg}`)
