@@ -19,6 +19,8 @@
         <option>lab</option>
         <option>lch</option>
         <option>lrgb</option>
+        <option>oklab</option>
+        <option>oklch</option>
       </select>
     </div>
   </div>
