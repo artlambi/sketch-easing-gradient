@@ -1,4 +1,5 @@
 :root {
+  color-scheme: light dark;
   --knobSize: var(--spacer-small);
   --trackStroke: var(--stroke-large);
 }
@@ -16,32 +17,5 @@ a * {
 }
 
 input[type='range'] {
-  -webkit-appearance: none;
   width: 100%;
-
-  &:focus {
-    outline: none;
-  }
-
-  &::range-track {
-    background: var(--color-themed-fg);
-    width: 100%;
-    height: var(--trackStroke);
-    border-radius: calc(var(--trackStroke) / 2);
-    box-shadow: none;
-  }
-
-  &::range-thumb {
-    -webkit-appearance: none;
-    border-radius: 50%;
-    width: var(--knobSize);
-    height: var(--knobSize);
-    background-color: var(--color-bright);
-    box-shadow: var(--shadow);
-    margin-top: calc((var(--knobSize) - var(--trackStroke)) / -2);
-
-    &:hover {
-      box-shadow: var(--shadow--hover);
-    }
-  }
 }
