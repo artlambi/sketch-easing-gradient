@@ -1,76 +1,55 @@
-/* globals NSApp, NSNotificationCenter, NSDictionary, NSSelectorFromString */
-import ObjCClass from 'cocoascript-class'
-
-let ObserverClass
+/* globals NSApp */
 
 // Close the editor when you click elsewhere in Sketch, but keep it open while
 // you're in another app.
 //
-// macOS tells Sketch it's about to become inactive before the editor loses
-// focus, so a blur that follows that notice means you switched apps, and a
-// blur without it means you clicked somewhere else in Sketch. When Sketch is
-// active again and the editor didn't get focus back (you clicked a document
-// window rather than using Cmd-Tab), close it so it can't edit a layer you
-// have moved on from.
+// This only uses timers. An earlier version listened for macOS's app
+// activation notifications, but a notification that reaches the plugin after
+// its script has ended crashes Sketch.
 export default function closeOnBlur(browserWindow) {
-  let leavingSketch = false
+  // Sketch was inactive at some point since the editor last had focus
+  let away = false
 
-  const closeUnlessFocused = () => {
-    if (!browserWindow.isDestroyed() && !browserWindow.isFocused()) {
-      browserWindow.close()
+  const isOpen = () => !browserWindow.isDestroyed()
+  const closeIfUnfocused = () => {
+    if (isOpen() && !browserWindow.isFocused()) browserWindow.close()
+  }
+
+  // Coming back by clicking a document window leaves the editor open without
+  // focus, still editing the layer it was opened on: close it then. Coming
+  // back with Cmd-Tab gives the editor focus again, so it stays.
+  const watchActivation = () => {
+    if (!isOpen()) return
+    if (!NSApp.isActive()) {
+      away = true
+    } else if (away) {
+      away = false
+      setTimeout(closeIfUnfocused, 100)
     }
+    setTimeout(watchActivation, 250)
   }
+  watchActivation()
 
-  if (!ObserverClass) {
-    ObserverClass = ObjCClass({
-      classname: 'EasingGradientAppObserver',
-      handlers: null,
-      'appWillResignActive:': function() {
-        this.handlers.willResignActive()
-      },
-      'appDidBecomeActive:': function() {
-        this.handlers.didBecomeActive()
-      },
-    })
-  }
-
-  const observer = ObserverClass.new()
-  observer.handlers = NSDictionary.dictionaryWithDictionary({
-    willResignActive: () => {
-      leavingSketch = true
-    },
-    didBecomeActive: () => {
-      // Only after you left Sketch while the editor was open, not when
-      // opening the editor is what brought Sketch to the front
-      if (!leavingSketch) return
-      leavingSketch = false
-      // Let macOS give focus back to whichever window gets it first
-      setTimeout(closeUnlessFocused, 0)
-    },
-  })
-
-  const center = NSNotificationCenter.defaultCenter()
-  center.addObserver_selector_name_object(
-    observer,
-    NSSelectorFromString('appWillResignActive:'),
-    'NSApplicationWillResignActiveNotification',
-    NSApp
-  )
-  center.addObserver_selector_name_object(
-    observer,
-    NSSelectorFromString('appDidBecomeActive:'),
-    'NSApplicationDidBecomeActiveNotification',
-    NSApp
-  )
-
+  // After a blur, wait until it's clear where focus went. Another Sketch
+  // window taking focus means you clicked elsewhere in Sketch: close. Sketch
+  // turning inactive means you switched apps: keep the editor. macOS can take
+  // a moment to report either, so keep checking for up to half a second.
   browserWindow.on('blur', () => {
-    if (leavingSketch || !NSApp.isActive()) return
-    closeUnlessFocused()
-  })
-
-  // Stop observing before the window's own 'closed' handler ends the
-  // plugin's script context, or macOS would call into a dead context.
-  browserWindow.prependListener('closed', () => {
-    center.removeObserver(observer)
+    let waited = 0
+    const check = () => {
+      if (!isOpen() || browserWindow.isFocused()) return
+      if (!NSApp.isActive()) {
+        away = true
+        return
+      }
+      const keyWindow = NSApp.keyWindow()
+      waited += 50
+      if (keyWindow || waited >= 500) {
+        browserWindow.close()
+      } else {
+        setTimeout(check, 50)
+      }
+    }
+    setTimeout(check, 50)
   })
 }
