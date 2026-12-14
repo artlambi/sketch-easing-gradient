@@ -170,9 +170,6 @@ export default {
   /* Whole-pixel spacing, so the three menus are exactly 112 pt wide and
      their arrows land on whole pixels */
   padding: 0 16px 16px;
-}
-
-.c-gradientEditor {
   position: relative;
 }
 
