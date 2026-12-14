@@ -40,6 +40,9 @@ export default function closeOnBlur(browserWindow) {
       leavingSketch = true
     },
     didBecomeActive: () => {
+      // Only after you left Sketch while the editor was open, not when
+      // opening the editor is what brought Sketch to the front
+      if (!leavingSketch) return
       leavingSketch = false
       // Let macOS give focus back to whichever window gets it first
       setTimeout(closeUnlessFocused, 0)
