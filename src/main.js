@@ -29,9 +29,14 @@ function useOwnTitleBar(browserWindow) {
   panel.setTitleVisibility(NSWindowTitleHidden)
   // Hide the whole (transparent) title bar, traffic lights included. Left in
   // place, it would take the clicks meant for the page's close button.
+  // Only hide it if it is the title bar container: hiding any other view
+  // here, such as the window's frame on a macOS with another layout, would
+  // blank the whole window.
   const closeButton = panel.standardWindowButton(NSWindowCloseButton)
   const titleBar = closeButton && closeButton.superview().superview()
-  if (titleBar) titleBar.setHidden(true)
+  if (titleBar && String(titleBar.className()).includes('Titlebar')) {
+    titleBar.setHidden(true)
+  }
   // The full-size title bar keeps the content height and drops the title
   // bar's: restore the window's full size, then fit the page to it
   browserWindow.setSize(options.width, options.height)
