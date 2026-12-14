@@ -26,6 +26,11 @@ export function onEaseGradient() {
     UI.message(
       '🌈 ⚠️ Please check: layer has at least one enabled gradient fill'
     )
+  } else if (BrowserWindow.fromId(options.identifier)) {
+    // The editor is already open. Creating it again would reuse the same
+    // window and add a second set of handlers, so one edit could change two
+    // layers: bring the open one to the front instead.
+    BrowserWindow.fromId(options.identifier).show()
   } else {
     const browserWindow = new BrowserWindow(options)
     const { webContents } = browserWindow
