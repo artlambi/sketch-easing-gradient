@@ -85,6 +85,12 @@ export default {
   outline: none;
 }
 
+/* The same focus ring as the other controls, since outline is off */
+.c-titleBar-close:focus {
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--color-focus);
+}
+
 .c-titleBar-close:active {
   opacity: 0.6;
 }
