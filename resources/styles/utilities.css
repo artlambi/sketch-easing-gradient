@@ -104,36 +104,71 @@
   text-transform: capitalize;
 }
 
-/* Inputs: drawn by macOS (popup buttons, push buttons) */
+/* Inputs: styled like the controls in Sketch's inspector */
 .u-input {
-  width: 100%;
-  font: 13px -apple-system;
-}
-
-a.u-input {
-  -webkit-appearance: push-button;
-  display: inline-flex;
+  -webkit-appearance: none;
+  appearance: none;
+  display: flex;
   align-items: center;
-  justify-content: center;
-  color: inherit;
-  text-decoration: none;
+  width: 100%;
+  height: 24px;
+  margin: 0;
+  padding: 0 24px 0 8px;
+  border: none;
+  border-radius: 6px;
+  background-color: var(--color-field);
+  color: var(--color-label);
+  font: 13px/24px -apple-system;
+  outline: none;
 }
 
+select.u-input {
+  /* Sketch's up/down chevron */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='10' viewBox='0 0 7 10' fill='none' stroke='%23757575' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 3.5 3.5 1 6 3.5M1 6.5 3.5 9 6 6.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 8px center;
+}
+
+select.u-input:disabled {
+  color: var(--color-label-disabled);
+  opacity: 0.6;
+}
+
+.u-input:focus-visible {
+  box-shadow: 0 0 0 2px var(--color-focus);
+}
+
+/* Icon buttons, like the ones beside Sketch's inspector headings */
 .u-input--inline {
-  width: auto;
+  justify-content: center;
+  width: 24px;
+  padding: 0;
+  background-color: transparent;
+  color: var(--color-icon);
+  text-decoration: none;
+  cursor: default;
+}
+
+.u-input--inline:hover {
+  background-color: var(--color-field);
+}
+
+.u-input--inline:active {
+  background-color: var(--color-field-pressed);
 }
 
 .u-input-label {
   display: block;
-  margin-bottom: var(--lineHeight-margin-xsmall);
-  font-weight: 700;
-  opacity: 0.7;
+  margin-bottom: 6px;
+  color: var(--color-heading);
+  font: 600 11px -apple-system;
 }
 
 /* Icons */
 .u-icon {
   width: 16px;
   height: 16px;
+  stroke-width: 1.5;
 }
 
 .u-icon--chevronUp {
