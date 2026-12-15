@@ -6,7 +6,11 @@
     <!-- No title: as in Sketch's Color panel, the tabs sit in the header.
          There they're centered; here they're on the left, leaving the
          right for Copy and Close. -->
-    <easing-tabs :class="{ 'is-inactive': $store.state.empty }"/>
+    <!-- Dimmed, the tabs take no clicks; the span around them does, so a
+         press there doesn't drag the panel -->
+    <span class="c-titleBar-tabs">
+      <easing-tabs :class="{ 'is-inactive': $store.state.empty }"/>
+    </span>
     <span
       class="c-titleBar-buttons"
       @mousedown.self="drag"
@@ -130,6 +134,10 @@ export default {
   cursor: default;
   user-select: none;
   -webkit-user-select: none;
+}
+
+.c-titleBar-tabs {
+  display: flex;
 }
 
 .c-titleBar-buttons {

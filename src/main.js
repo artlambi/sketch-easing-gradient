@@ -18,7 +18,7 @@ const options = {
   // As wide as Sketch's panels, such as Border Settings. The page sets the
   // height to fit what the chosen tab shows; this is the Curve tab's.
   width: 247,
-  height: 458,
+  height: 413,
   alwaysOnTop: true,
   // The editor stays open while you work on the canvas, so its first click
   // shouldn't only focus it. The library replays that click as a plain click:
