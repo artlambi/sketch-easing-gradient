@@ -30,7 +30,10 @@ function icon(path) {
 // page's button, in points from the page's top left. When any option has
 // checked, the menu checks the options with checked: true; otherwise it
 // checks the option equal to value. Either way, value picks the item lined up
-// over the button. Returns the value picked, or null when the menu closed
+// over the button. Multi-check mode means at least one option has a checked
+// field, true or false. In it, value must name a checked item, the one lined
+// up over the button: a dismissed menu leaves that item selected, which can't
+// be told from picking it. Returns the value picked, or null when the menu closed
 // without a pick or the pick was already checked.
 export default function showPopupMenu(browserWindow, { groups, value, rect }) {
   const contentView = browserWindow._panel.contentView() // eslint-disable-line no-underscore-dangle
@@ -42,6 +45,7 @@ export default function showPopupMenu(browserWindow, { groups, value, rect }) {
     group.some(option => option.checked !== undefined)
   )
   const checkedItems = []
+  const allItems = []
   groups.forEach((group, index) => {
     if (index > 0) menu.addItem(NSMenuItem.separatorItem())
     group.forEach(option => {
@@ -56,9 +60,9 @@ export default function showPopupMenu(browserWindow, { groups, value, rect }) {
       values.push(option.value)
       menu.addItem(item)
       if (option.value === value) selected = item
-      if (multiCheck && option.checked) {
-        item.setState(1)
-        checkedItems.push(item)
+      if (multiCheck) {
+        allItems.push({ item, checked: !!option.checked })
+        if (option.checked) checkedItems.push(item)
       }
     })
   })
@@ -68,10 +72,13 @@ export default function showPopupMenu(browserWindow, { groups, value, rect }) {
   const cell = NSPopUpButtonCell.alloc().initTextCell_pullsDown('', false)
   cell.setControlSize(NSControlSizeSmall)
   cell.setFont(NSFont.systemFontOfSize(11))
-  cell.setMenu(menu)
-  // The cell moves the check mark to the item it lines up. With several
-  // checked items, the page decides which are checked, so stop it.
+  // The cell moves the check mark to the item it selects, and setMenu can
+  // select the first item. With several checked items, the page decides which
+  // are checked, so stop the cell before it gets the menu, then set every
+  // state, whatever the cell did.
   if (multiCheck) cell.setAltersStateOfSelectedItem(false)
+  cell.setMenu(menu)
+  allItems.forEach(({ item, checked }) => item.setState(checked ? 1 : 0))
   if (selected) cell.selectItem(selected)
   else cell.selectItem(null)
   const height = contentView.bounds().size.height
