@@ -3,10 +3,10 @@
        you switch. As in Sketch's Color panel, where "Linear · Classic"
        names the gradient: on Curve the title is also its picker, the
        chevrons right after the words. Linear and Steps only name their
-       tab. -->
+       tab, as Curve does with no layer to pick for. -->
   <div class="c-sectionTitle">
     <popup-button
-      v-if="tab === 'curve'"
+      v-if="tab === 'curve' && !empty"
       class="c-sectionTitle-button"
       :label="`Easing: ${title}`"
       :groups="menu"
@@ -63,13 +63,17 @@ const types = [
   })),
 ]
 
-const tabTitles = { linear: 'Linear', steps: 'Steps' }
+const tabTitles = { linear: 'Linear', curve: 'Curve', steps: 'Steps' }
 
 export default {
   components: { popupButton },
   computed: {
     tab() {
       return tabOf(this.$store.state)
+    },
+    // No gradient layer selected: nothing to pick for
+    empty() {
+      return !!this.$store.state.empty
     },
     timingFunction() {
       return this.$store.state.timingFunction
@@ -78,7 +82,7 @@ export default {
       return this.timingFunction.includes('ease-')
     },
     title() {
-      if (this.tab !== 'curve') return tabTitles[this.tab]
+      if (this.tab !== 'curve' || this.empty) return tabTitles[this.tab]
       const preset = [].concat(...presets).find(
         o => o.value === this.timingFunction
       )
