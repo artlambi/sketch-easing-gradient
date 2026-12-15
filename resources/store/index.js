@@ -66,8 +66,15 @@ function updateColorStops(state) {
     )}, ${rounded(state.gradient.ease2.x)}, ${rounded(state.gradient.ease2.y)})`
   }
 
+  // CSS's linear is cubic-bezier(0, 0, 1, 1), but the library samples a
+  // curve evenly in time, which bunches those stops at the ends. The same
+  // line with its handles at a third and two thirds spaces them evenly.
+  const sampled =
+    state.timingFunction === 'linear'
+      ? 'cubic-bezier(0.3333, 0.3333, 0.6667, 0.6667)'
+      : timingString
   const coordinates = easingCoordinates(
-    timingString,
+    sampled,
     state.colorStops - 1 // -1 because it takes steps and not stops
   )
 
