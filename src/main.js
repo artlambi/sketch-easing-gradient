@@ -1,4 +1,5 @@
 import ObjCClass from 'cocoascript-class'
+// Not public API: package.json pins cocoascript-class to 0.1.2 for it
 import { CFunc } from 'cocoascript-class/lib/runtime'
 import BrowserWindow from 'sketch-module-web-view'
 import * as helpers from './lib/helpers'
@@ -104,6 +105,15 @@ const NSEventMaskKeyDown = 1 << 10
 const NSEventModifierFlagCommand = 1 << 20
 // Shift, Control, Option and Command: not Caps Lock, which can be on
 const modifierKeys = (1 << 17) | (1 << 18) | (1 << 19) | (1 << 20)
+// The W key's key code. A layout that types no Latin letter there, such as
+// Russian, still closes on it, as macOS menus fall back to the US layout.
+const kVK_ANSI_W = 13 // eslint-disable-line camelcase
+function isW(event) {
+  // Lowercased: with Caps Lock on, the character is "W"
+  const key = String(event.charactersIgnoringModifiers()).toLowerCase()
+  if (/^[a-z]$/.test(key)) return key === 'w'
+  return event.keyCode() === kVK_ANSI_W
+}
 function closeOnCommandW(browserWindow) {
   const panel = browserWindow._panel // eslint-disable-line no-underscore-dangle
   const monitor = NSEvent.addLocalMonitorForEventsMatchingMask_handler(
@@ -116,7 +126,7 @@ function closeOnCommandW(browserWindow) {
         window &&
         window.isEqual(panel) &&
         modifiers === NSEventModifierFlagCommand &&
-        String(event.charactersIgnoringModifiers()) === 'w'
+        isW(event)
       ) {
         browserWindow.destroy()
         return null
