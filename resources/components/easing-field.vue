@@ -40,9 +40,25 @@ export default {
       return easingText(this.$store.state)
     },
   },
+  watch: {
+    // An edit left open in an inactive panel is for the layer it began on:
+    // another layer selected meanwhile drops it
+    '$store.state.targetId'() {
+      if (!this.editing) return
+      this.editing = false
+      this.clicked = false
+      this.$refs.input.value = this.text.numbers
+      if (document.activeElement === this.$refs.input) {
+        this.cancelled = true
+        this.$refs.input.blur()
+      }
+    },
+  },
   methods: {
-    // The numbers selected, so what you type or paste replaces them
+    // The numbers selected, so what you type or paste replaces them. Back
+    // from another window, the field is still being edited: leave it be.
     edit() {
+      if (this.editing) return
       this.editing = true
       this.cancelled = false
       this.$nextTick(() => this.$refs.input.select())
@@ -57,6 +73,9 @@ export default {
     // Sets what was typed, if it's an easing; otherwise the field goes back
     // to the current one.
     commit(event) {
+      // Another window became active: as in Sketch, the field stays in
+      // editing, and Return or a click elsewhere in the panel sets it
+      if (!document.hasFocus() && !this.cancelled) return
       const { input } = this.$refs
       const { value } = event.target
       this.editing = false

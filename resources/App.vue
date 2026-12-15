@@ -98,6 +98,14 @@ export default {
     // window, so the chosen tab can turn grey as Sketch's do
     window.setPanelActive = active => {
       document.documentElement.classList.toggle('is-panelInactive', !active)
+      // A field being typed in stays so, as Sketch's do
+      document.querySelectorAll('.is-focusInactive').forEach(el => {
+        el.classList.remove('is-focusInactive')
+      })
+      const field = document.activeElement
+      if (!active && field && field.tagName === 'INPUT') {
+        field.classList.add('is-focusInactive')
+      }
     }
     window.showEmpty = reason => {
       this.$store.state.targetId = null

@@ -79,3 +79,23 @@ input[type='range'] {
     --color-curve-border: rgba(255, 255, 255, 0.1);
   }
 }
+
+/* While another window is active, as in Sketch's panels, the accent
+   turns grey: the curve and its handles take Sketch's own inactive accent
+   (clr-accent-color-inactive: #b3b3b3, or #808080 in dark mode), and a
+   field being edited keeps its look with its ring faded to the fields'
+   grey, measured from Sketch's Color panel. The slider fill is the grey
+   at the accent fill's strength, estimated. */
+:root.is-panelInactive {
+  --color-accent: #b3b3b3;
+  --color-slider-fill: rgba(179, 179, 179, 0.15);
+  --color-field-ring: rgba(0, 0, 0, 0.05);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root.is-panelInactive {
+    --color-accent: #808080;
+    --color-slider-fill: rgba(128, 128, 128, 0.25);
+    --color-field-ring: rgba(255, 255, 255, 0.08);
+  }
+}
