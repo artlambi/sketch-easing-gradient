@@ -93,8 +93,9 @@ The values below come from the prototypes you approved, in
 ## Decided
 
 - During any steps motion the curve is drawn as one polyline. It is sampled
-  at shared x positions: an even grid of 200, plus every step edge for 2–10
-  steps, each twice, so risers can be exactly vertical. At rest, and during
+  at x positions shared by both shapes: an even grid of 200, plus every step
+  edge of the step counts in the motion, each twice, so risers can be
+  exactly vertical at any count. At rest, and during
   curve-to-curve springs, it is the exact cubic path.
 - Linear's handles grow from its thirds, not from its ends.
 - Grabbing a handle mid-motion ends the motion where it was going, so a

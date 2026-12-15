@@ -19,7 +19,6 @@
 
 <script>
 import { shown } from '../store/motion'
-import { XS } from './helpers/curve-motion'
 
 export default {
   computed: {
@@ -31,7 +30,7 @@ export default {
     // it's the cubic from the handles, so null.
     line() {
       if (shown.points) {
-        return XS.map(({ x }, i) => `${x.toFixed(4)},${(1 - shown.points[i]).toFixed(4)}`).join(' ')
+        return shown.xs.map(({ x }, i) => `${x.toFixed(4)},${(1 - shown.points[i]).toFixed(4)}`).join(' ')
       }
       return shown.kind === 'steps' ? this.$store.state.polyLineString : null
     },
