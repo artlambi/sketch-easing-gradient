@@ -259,7 +259,7 @@ export function copyMenu(state) {
   return [
     [
       { title: 'CSS', icon: 'img-css-17', code: css(state) },
-      { title: 'PostCSS', icon: 'img-plugins-17', code: postcss(state) },
+      { title: 'PostCSS', icon: 'img-html-17', code: postcss(state) },
     ],
     [
       { title: 'SwiftUI', icon: 'img-swift-17', code: swiftUI(state) },
