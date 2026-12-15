@@ -42,9 +42,12 @@
 </template>
 
 <script>
-import { tabOf } from '../store'
+import { tabOf, whileDeferred } from '../store'
 import { easeMap } from './helpers/ease-map'
 import { curve, line, stairs } from './helpers/easing-icons'
+
+// As .c-easingTabs-fill.is-sliding's transition
+const SLIDE_MS = 150
 
 const tabs = [
   { value: 'linear', title: 'Linear', icon: line },
@@ -69,7 +72,9 @@ export default {
   },
   methods: {
     // Only a choice made here slides the fill: a layer selected in Sketch
-    // shows its tab at once
+    // shows its tab at once. The panel changes at once too, but the layer
+    // only once the fill is there: redrawing it would hold back the
+    // slide's first frames.
     choose(value) {
       if (value === this.selected) return
       this.sliding = true
@@ -79,7 +84,9 @@ export default {
       this.slideTimer = setTimeout(() => {
         this.sliding = false
       }, 300)
-      this.$store.commit('setTab', value)
+      whileDeferred(SLIDE_MS, () => {
+        this.$store.commit('setTab', value)
+      })
     },
     // Arrow keys move the choice, as in a group of radio buttons
     move(dir) {
