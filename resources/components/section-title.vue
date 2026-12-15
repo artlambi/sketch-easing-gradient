@@ -145,13 +145,14 @@ export default {
 
 <style>
 /* 25 pt tall on every tab, as the old picker row was, so the curve starts
-   where it did on Curve and 8 pt under the title on all three. The panel's 13 pt text, as Sketch's section titles. */
+   where it did on Curve and 8 pt under the title on all three. 11 pt
+   regular, as Sketch's own panel titles and the rest of this panel. */
 .c-sectionTitle {
   display: flex;
   align-items: center;
   height: 25px;
   color: var(--color-label);
-  font: 400 13px -apple-system;
+  font: 400 11px -apple-system;
 }
 
 /* A title, not a field: no fill, no arrows at the right edge, and only
@@ -168,16 +169,18 @@ export default {
   background: none;
   background-image: none;
   color: var(--color-label);
-  font: 400 13px -apple-system;
+  font: 400 11px -apple-system;
 }
 
 .c-sectionTitle-button.is-open > * {
   opacity: 0.6;
 }
 
-/* --color-icon is the arrows' own grey, in light and dark mode */
+/* --color-icon is the arrows' own grey, in light and dark mode. The
+   margin puts them as far from the words as in Sketch's Color panel. */
 .c-sectionTitle-chevrons {
   flex: none;
+  margin-left: 4px;
   color: var(--color-icon);
 }
 
