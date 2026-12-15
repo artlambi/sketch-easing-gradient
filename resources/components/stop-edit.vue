@@ -35,18 +35,37 @@
         :style="{ left: `${fraction(stops) * 100}%` }"
       />
     </div>
-    <input
-      ref="input"
-      class="u-input c-sliderField-input"
-      type="text"
-      inputmode="numeric"
-      aria-label="Color stops"
-      :value="stops"
-      @change="type($event.target)"
-      @keydown.enter="$event.target.blur()"
-      @keydown.up.prevent="step(1, $event)"
-      @keydown.down.prevent="step(-1, $event)"
-    />
+    <!-- An 11 pt icon at the field's left, as Sketch's own fields have:
+         "commits" from the central icon system, a stop on a line -->
+    <div class="c-sliderField-field">
+      <svg
+        class="c-sliderField-icon"
+        width="11"
+        height="11"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <circle cx="12" cy="12" r="5" />
+        <path d="M6.5 12H2M22 12h-4.5" />
+      </svg>
+      <input
+        ref="input"
+        class="u-input c-sliderField-input"
+        type="text"
+        inputmode="numeric"
+        aria-label="Color stops"
+        :value="stops"
+        @change="type($event.target)"
+        @keydown.enter="$event.target.blur()"
+        @keydown.up.prevent="step(1, $event)"
+        @keydown.down.prevent="step(-1, $event)"
+      />
+    </div>
   </div>
 </template>
 
@@ -185,12 +204,26 @@ export default {
   box-shadow: 0 0 0 2px var(--color-focus);
 }
 
+/* As wide as Sketch's fields with an icon, such as Corner Settings' */
+.c-sliderField-field {
+  position: relative;
+  flex: none;
+  width: 67px;
+  margin-top: 1px;
+}
+
+/* 8 pt in, like the text, and centered */
+.c-sliderField-icon {
+  position: absolute;
+  top: 7px;
+  left: 8px;
+  color: var(--color-icon);
+  pointer-events: none;
+}
+
 /* Over .u-input's full width */
 .c-sliderField .c-sliderField-input {
-  flex: none;
-  width: 48px;
-  margin-top: 1px;
-  padding: 0 8px;
+  padding: 0 8px 0 23px;
   text-align: right;
   cursor: text;
 }
