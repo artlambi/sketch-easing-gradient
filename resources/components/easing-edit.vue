@@ -1,6 +1,7 @@
 <template>
   <!-- The curve's frame, drawn as Sketch draws a path you edit: a fine dot
-       grid inside a faint edge, circles on the curve's two ends, and
+       grid and faint middle lines on a very light tile inside a faint edge,
+       circles on the curve's two ends, and
        diamonds on the two control handles, joined to their ends by gray
        lines -->
   <div
@@ -10,19 +11,15 @@
   >
     <!-- Drawn in points, so the dots and lines keep their size -->
     <svg class="c-easingEdit-grid u-position-cover">
-      <!-- Full strength in the middle, fading to 15 % in the corners -->
-      <defs>
-        <radialGradient id="c-easingEdit-fade" r="0.71">
-          <stop offset="0" stop-color="#fff" />
-          <stop offset="1" stop-color="#fff" stop-opacity="0.15" />
-        </radialGradient>
-        <mask id="c-easingEdit-fadeMask" maskContentUnits="objectBoundingBox">
-          <rect width="1" height="1" fill="url(#c-easingEdit-fade)" />
-        </mask>
-      </defs>
+      <!-- In halves from each edge to the middle, each skipping its first
+           point, so they stop inside the tile's edge instead of darkening it -->
+      <line class="c-easingEdit-middle" x1="50%" y1="0" x2="50%" y2="50%" />
+      <line class="c-easingEdit-middle" x1="50%" y1="100%" x2="50%" y2="50%" />
+      <line class="c-easingEdit-middle" x1="0" y1="50%" x2="50%" y2="50%" />
+      <line class="c-easingEdit-middle" x1="100%" y1="50%" x2="50%" y2="50%" />
       <!-- A 32nd apart, inside the edges. Drawn once: they never change, and
            dragging a handle would otherwise redraw all 961 -->
-      <g v-once class="c-easingEdit-dots" mask="url(#c-easingEdit-fadeMask)">
+      <g v-once class="c-easingEdit-dots">
         <template v-for="x in 31">
           <circle
             v-for="y in 31"
@@ -143,18 +140,26 @@ export default {
 </script>
 
 <style>
-/* The tile: the fields' corners, and a faint edge like the one around
-   Sketch's color square */
+/* The tile: the fields' corners, a very light fill, and a faint edge like
+   the one around Sketch's color square */
 .c-easingEdit-grid {
   z-index: -1;
   overflow: visible;
   border-radius: 7px;
+  background: var(--color-curve-fill);
   box-shadow: inset 0 0 0 1px var(--color-curve-border);
 }
 
 .c-easingEdit-points {
   overflow: visible;
   pointer-events: none;
+}
+
+.c-easingEdit-middle {
+  stroke: var(--color-curve-grid);
+  stroke-width: 1;
+  /* No dash, a 1 pt gap over the tile's edge, then the rest of the line */
+  stroke-dasharray: 0 1 10000;
 }
 
 .c-easingEdit-dots {
