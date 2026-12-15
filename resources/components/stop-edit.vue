@@ -1,62 +1,65 @@
 <template>
-  <div>
-    <label class="u-input-label" for="color-stops">
-      Color Stops
-    </label>
-    <!-- A number field with a stepper, as Sketch's inspector fields have
-         (MSInlineUpDownController): the stepper shows while the pointer is
-         over the field, in its rightmost 13 pt -->
+  <!-- Built like the Smoothing slider in Sketch's Corner Settings
+       (InspectorSlider): a bar with its title inside, filled up to the
+       value, a line at the value while you hover or drag, a tick under a
+       preset, and a number field beside it -->
+  <div class="c-sliderField">
     <div
-      class="c-stepperField"
+      ref="bar"
+      class="c-slider"
+      :class="{ 'is-active': hover || dragging }"
+      role="slider"
+      aria-label="Color stops"
+      :aria-valuemin="min"
+      :aria-valuemax="max"
+      :aria-valuenow="stops"
       @mouseenter="hover = true"
       @mouseleave="hover = false"
+      @mousedown.prevent="drag"
     >
-      <input
-        id="color-stops"
-        ref="input"
-        class="u-input c-stepperField-input"
-        type="text"
-        inputmode="numeric"
-        :value="stops"
-        @change="type($event.target)"
-        @keydown.enter="$event.target.blur()"
-        @keydown.up.prevent="step(1, $event)"
-        @keydown.down.prevent="step(-1, $event)"
+      <div class="c-slider-track">
+        <div
+          class="c-slider-fill"
+          :style="{ width: `${fraction(stops) * 100}%` }"
+        />
+        <span class="c-slider-title">Color Stops</span>
+      </div>
+      <div
+        class="c-slider-knob"
+        :style="{ left: `${fraction(stops) * 100}%` }"
       />
-      <div v-show="hover || pressed" class="c-stepper">
-        <button
-          v-for="dir of [1, -1]"
-          :key="dir"
-          tabindex="-1"
-          :aria-label="dir > 0 ? 'More color stops' : 'Fewer color stops'"
-          class="c-stepper-button"
-          :class="[
-            dir > 0 ? 'c-stepper-button--up' : 'c-stepper-button--down',
-            { 'is-pressed': pressed === dir },
-          ]"
-          @mousedown.prevent="press(dir, $event)"
-        >
-          <svg width="13" height="11" viewBox="0 0 13 11">
-            <path :d="dir > 0 ? 'M6.5 4.04 8.5 7h-4z' : 'M4.5 4h4l-2 2.96z'" />
-          </svg>
-        </button>
+      <div
+        class="c-slider-preset"
+        :class="{ 'is-current': stops === preset }"
+        :style="{ left: `${fraction(preset) * 100}%` }"
+      >
+        Default
       </div>
     </div>
+    <input
+      ref="input"
+      class="u-input c-sliderField-input"
+      type="text"
+      inputmode="numeric"
+      aria-label="Color stops"
+      :value="stops"
+      @change="type($event.target)"
+      @keydown.enter="$event.target.blur()"
+      @keydown.up.prevent="step(1, $event)"
+      @keydown.down.prevent="step(-1, $event)"
+    />
   </div>
 </template>
 
 <script>
-// The range the slider had
+// The range the slider had, and the default number of stops
 const min = 3
 const max = 25
-
-// Sketch's stepper repeats a held step after 0.5 s, then every 0.1 s
-const repeatDelay = 500
-const repeatInterval = 100
+const preset = 15
 
 export default {
   data() {
-    return { hover: false, pressed: 0 }
+    return { min, max, preset, hover: false, dragging: false }
   },
   computed: {
     stops() {
@@ -64,6 +67,9 @@ export default {
     },
   },
   methods: {
+    fraction(value) {
+      return (value - min) / (max - min)
+    },
     set(value) {
       const stops = Math.min(max, Math.max(min, Math.round(value)))
       if (stops !== this.stops) {
@@ -73,7 +79,7 @@ export default {
       // Show the clamped value even when the store didn't change
       this.$refs.input.value = stops
     },
-    // As in Sketch, Shift steps by 10
+    // As in Sketch's fields, Shift steps by 10
     step(dir, event) {
       this.set(this.stops + dir * (event.shiftKey ? 10 : 1))
     },
@@ -82,18 +88,22 @@ export default {
       if (Number.isNaN(value)) input.value = this.stops
       else this.set(value)
     },
-    press(dir, event) {
-      this.pressed = dir
-      this.step(dir, event)
-      let repeat = setTimeout(() => {
-        repeat = setInterval(() => this.step(dir, event), repeatInterval)
-      }, repeatDelay)
+    // Pressing anywhere on the bar moves the value there, and dragging
+    // follows the pointer
+    drag(event) {
+      const bar = this.$refs.bar.getBoundingClientRect()
+      const follow = e => {
+        const x = Math.min(1, Math.max(0, (e.clientX - bar.left) / bar.width))
+        this.set(min + x * (max - min))
+      }
       const release = () => {
-        clearTimeout(repeat)
-        clearInterval(repeat)
-        this.pressed = 0
+        this.dragging = false
+        window.removeEventListener('mousemove', follow)
         window.removeEventListener('mouseup', release)
       }
+      this.dragging = true
+      follow(event)
+      window.addEventListener('mousemove', follow)
       window.addEventListener('mouseup', release)
     },
   },
@@ -101,85 +111,100 @@ export default {
 </script>
 
 <style>
-.c-stepperField {
+.c-sliderField {
+  display: flex;
+  align-items: flex-start;
+}
+
+/* 8 pt between the bar and its field, as in Corner Settings */
+.c-slider {
   position: relative;
-  /* As wide as the menus above it */
-  width: 112px;
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  margin-right: 8px;
+  cursor: ew-resize;
 }
 
-.c-stepperField-input {
-  padding-right: 19px;
-  cursor: text;
+/* Measured from Sketch's Corner Settings: 25 pt tall, the fields'
+   corners and color, and the title in 11 pt regular, 8 pt in */
+.c-slider-track {
+  position: relative;
+  height: 25px;
+  margin-top: 1px;
+  overflow: hidden;
+  border-radius: 7px;
+  background: var(--color-field);
 }
 
-/* Sketch's stepper images (img-ctrl-accessory-stepper-*-13), drawn here:
-   two 13 x 11 pt halves, the up one at the top of the field and the down
-   one at its bottom. Each is an 11 x 9 pt box, inset 1 pt, with 1.5 pt
-   corners and a 5 pt one at the field's own corner, holding a rounded
-   5 x 4 pt triangle. */
-.c-stepper {
+/* Sketch's accent color (clr-accent-color) over the track */
+.c-slider-fill {
   position: absolute;
   top: 0;
-  right: 0;
   bottom: 0;
-  width: 13px;
-}
-
-.c-stepper-button {
-  position: absolute;
   left: 0;
-  display: block;
-  width: 13px;
-  height: 11px;
-  margin: 0;
-  padding: 0;
-  border: none;
-  background: none;
-  color: var(--color-stepper-arrow);
-  outline: none;
+  background: var(--color-slider-fill);
 }
 
-.c-stepper-button::before {
+.c-slider-title {
+  position: absolute;
+  top: 0;
+  left: 8px;
+  color: var(--color-label-secondary);
+  font: 400 11px/25px -apple-system;
+  white-space: nowrap;
+}
+
+/* The value: 2 x 27 pt in the accent color, while you hover or drag */
+.c-slider-knob {
+  position: absolute;
+  top: 0;
+  width: 2px;
+  height: 27px;
+  margin-left: -1px;
+  background: var(--color-accent);
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.c-slider.is-active .c-slider-knob {
+  opacity: 1;
+}
+
+/* A preset: a tick under the bar and its name, in the accent color while
+   the value is on it */
+.c-slider-preset {
+  position: absolute;
+  top: 30px;
+  padding-top: 6px;
+  transform: translateX(-50%);
+  color: var(--color-label-secondary);
+  font: 400 10px -apple-system;
+  white-space: nowrap;
+}
+
+.c-slider-preset::before {
   content: '';
   position: absolute;
-  top: 1px;
-  left: 1px;
-  width: 11px;
-  height: 9px;
-  border-radius: 1.5px;
-  background: var(--color-stepper);
-}
-
-.c-stepper-button--up {
   top: 0;
+  left: 50%;
+  width: 1px;
+  height: 5px;
+  margin-left: -0.5px;
+  background: currentColor;
 }
 
-.c-stepper-button--up::before {
-  border-top-right-radius: 5px;
+.c-slider-preset.is-current {
+  color: var(--color-accent);
 }
 
-/* Sketch puts it at the floor of the field's height less 11 pt */
-.c-stepper-button--down {
-  top: 14px;
-}
-
-.c-stepper-button--down::before {
-  border-bottom-right-radius: 5px;
-}
-
-.c-stepper-button svg {
-  position: relative;
-  display: block;
-  fill: currentColor;
-  stroke: currentColor;
-  stroke-linejoin: round;
-}
-
-.c-stepper-button.is-pressed {
-  color: var(--color-stepper-arrow-pressed);
-}
-
-.c-stepper-button.is-pressed::before {
-  background: var(--color-stepper-pressed);
+/* Over .u-input's full width */
+.c-sliderField .c-sliderField-input {
+  flex: none;
+  width: 48px;
+  margin-top: 1px;
+  padding: 0 8px;
+  text-align: right;
+  cursor: text;
 }
 </style>

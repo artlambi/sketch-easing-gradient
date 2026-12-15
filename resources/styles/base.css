@@ -7,12 +7,11 @@
   --color-label-disabled: rgba(0, 0, 0, 0.4);
   --color-icon: #757575;
   --color-focus: rgba(0, 122, 255, 0.5);
-  /* Sketch's stepper images (img-ctrl-accessory-stepper-*-13), rendered
-     from its asset catalog in each appearance */
-  --color-stepper: #fff;
-  --color-stepper-arrow: #7f7f7f;
-  --color-stepper-pressed: #ccc;
-  --color-stepper-arrow-pressed: #666;
+  --color-label-secondary: rgba(0, 0, 0, 0.5);
+  /* Sketch's accent color (clr-accent-color in its asset catalog), and
+     the slider fill, measured from its Corner Settings at about 10 % */
+  --color-accent: color(display-p3 0.333 0.365 1);
+  --color-slider-fill: color(display-p3 0.333 0.365 1 / 0.1);
   --knobSize: var(--spacer-small);
   --trackStroke: var(--stroke-large);
 }
@@ -41,9 +40,8 @@ input[type='range'] {
     --color-label: #fff;
     --color-label-disabled: rgba(255, 255, 255, 0.4);
     --color-icon: #a3a3a3;
-    --color-stepper: #525252;
-    --color-stepper-arrow: #a9a9a9;
-    --color-stepper-pressed: #808080;
-    --color-stepper-arrow-pressed: #c0c0c0;
+    --color-label-secondary: rgba(255, 255, 255, 0.5);
+    /* The fill is not measured in dark mode yet */
+    --color-slider-fill: color(display-p3 0.333 0.365 1 / 0.2);
   }
 }
