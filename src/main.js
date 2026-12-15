@@ -25,7 +25,7 @@ const options = {
   acceptsFirstMouse: true,
 }
 
-/* globals __mocha__, NSApp, NSColor, NSMakeRect, NSDocument, NSEvent, NSPanel, NSView, NSWindowAbove, NSWindowBelow, NSViewWidthSizable,
+/* globals __mocha__, NSApp, NSColor, NSMakeRect, NSDocument, NSEvent, NSMakePoint, NSPanel, NSView, NSWindowAbove, NSWindowBelow, NSViewWidthSizable,
    NSViewHeightSizable */
 
 // The window is a Sketch panel, built the way Sketch builds its own
@@ -164,26 +164,58 @@ function useSketchPanelWindow(browserWindow) {
   panel.invalidateShadow()
 }
 
+// Moved to another document's window, the panel keeps its place on screen.
+// If that's off the window, as on another display, center it on the window.
+function keepOnWindow(panel, window) {
+  const p = panel.frame()
+  const w = window.frame()
+  const overlaps =
+    p.origin.x < w.origin.x + w.size.width &&
+    p.origin.x + p.size.width > w.origin.x &&
+    p.origin.y < w.origin.y + w.size.height &&
+    p.origin.y + p.size.height > w.origin.y
+  if (!overlaps) {
+    panel.setFrameOrigin(
+      NSMakePoint(
+        w.origin.x + (w.size.width - p.size.width) / 2,
+        w.origin.y + (w.size.height - p.size.height) / 2
+      )
+    )
+  }
+}
+
 // The panel sits on the selected document's window, as Sketch's own panels
 // do: a child window, at the normal level. It stays above that document
 // and moves with it, and a window opened in front, such as the document
 // browser, covers it. A floating panel would stay above every window.
-// Checked as often as the selection, since the editor follows the
-// selected document.
+// Returns the check, which runs with the selection's, since the editor
+// follows the selected document.
 function followDocumentWindow(browserWindow) {
   const panel = browserWindow._panel // eslint-disable-line no-underscore-dangle
+  // A closed panel leaves the window it sat on, which would keep it
+  browserWindow.on('closed', () => {
+    const parent = panel.parentWindow()
+    if (parent) parent.removeChildWindow(panel)
+  })
   const check = () => {
     if (browserWindow.isDestroyed()) return
     const document = dom.getSelectedDocument()
     const window = document && document.sketchObject.windowForSheet()
-    const parent = panel.parentWindow()
-    if (window && !(parent && parent.isEqual(window))) {
-      if (parent) parent.removeChildWindow(panel)
-      window.addChildWindow_ordered(panel, NSWindowAbove)
+    if (!window) {
+      // The last document closed: the panel has nothing left to edit
+      if (dom.getDocuments().length === 0) browserWindow.close()
+      return
     }
-    setTimeout(check, 250)
+    const parent = panel.parentWindow()
+    if (parent && parent.isEqual(window)) return
+    // A new document, or the one it sat on closed and took the panel along
+    if (parent) parent.removeChildWindow(panel)
+    keepOnWindow(panel, window)
+    window.addChildWindow_ordered(panel, NSWindowAbove)
+    if (!panel.isVisible()) panel.orderFront(null)
   }
   check()
+  return check
 }
 
 export function onEaseGradient() {
@@ -207,27 +239,32 @@ export function onEaseGradient() {
   useSketchPanelWindow(browserWindow)
   closeOnCommandW(browserWindow)
 
-  // Show the window when the page has loaded
+  // Show the window when the page has loaded, on its document's window
+  let followWindow = () => {}
   browserWindow.once('ready-to-show', () => {
     browserWindow.show()
-    followDocumentWindow(browserWindow)
+    followWindow = followDocumentWindow(browserWindow)
   })
 
   // Once the page has loaded, show the selected gradient layer and follow
   // the selection from then on
   let edited = () => {}
   webContents.once('did-finish-load', () => {
-    edited = followSelection(browserWindow, target => {
-      let script = `showEmpty(${JSON.stringify(target.reason)})`
-      if (target.shape) {
-        script = `setGradientShape(${JSON.stringify(target.shape)})`
-      } else if (target.id) {
-        script = `setGradientParams(${JSON.stringify(
-          target.params
-        )}, ${JSON.stringify(target.id)})`
+    edited = followSelection(
+      browserWindow,
+      () => followWindow(),
+      target => {
+        let script = `showEmpty(${JSON.stringify(target.reason)})`
+        if (target.shape) {
+          script = `setGradientShape(${JSON.stringify(target.shape)})`
+        } else if (target.id) {
+          script = `setGradientParams(${JSON.stringify(
+            target.params
+          )}, ${JSON.stringify(target.id)})`
+        }
+        webContents.executeJavaScript(script)
       }
-      webContents.executeJavaScript(script)
-    })
+    )
   })
 
   // Edits from the page carry the id of the layer they were made for, so a
