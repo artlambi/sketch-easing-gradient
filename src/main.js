@@ -19,14 +19,13 @@ const options = {
   // height to fit what the chosen tab shows; this is the Curve tab's.
   width: 247,
   height: 458,
-  alwaysOnTop: true,
   // The editor stays open while you work on the canvas, so its first click
   // shouldn't only focus it. The library replays that click as a plain click:
   // buttons work, but a drag or a menu still needs a second click.
   acceptsFirstMouse: true,
 }
 
-/* globals __mocha__, NSApp, NSColor, NSMakeRect, NSDocument, NSEvent, NSPanel, NSView, NSWindowBelow, NSViewWidthSizable,
+/* globals __mocha__, NSApp, NSColor, NSMakeRect, NSDocument, NSEvent, NSPanel, NSView, NSWindowAbove, NSWindowBelow, NSViewWidthSizable,
    NSViewHeightSizable */
 
 // The window is a Sketch panel, built the way Sketch builds its own
@@ -165,6 +164,28 @@ function useSketchPanelWindow(browserWindow) {
   panel.invalidateShadow()
 }
 
+// The panel sits on the selected document's window, as Sketch's own panels
+// do: a child window, at the normal level. It stays above that document
+// and moves with it, and a window opened in front, such as the document
+// browser, covers it. A floating panel would stay above every window.
+// Checked as often as the selection, since the editor follows the
+// selected document.
+function followDocumentWindow(browserWindow) {
+  const panel = browserWindow._panel // eslint-disable-line no-underscore-dangle
+  const check = () => {
+    if (browserWindow.isDestroyed()) return
+    const document = dom.getSelectedDocument()
+    const window = document && document.sketchObject.windowForSheet()
+    const parent = panel.parentWindow()
+    if (window && !(parent && parent.isEqual(window))) {
+      if (parent) parent.removeChildWindow(panel)
+      window.addChildWindow_ordered(panel, NSWindowAbove)
+    }
+    setTimeout(check, 250)
+  }
+  check()
+}
+
 export function onEaseGradient() {
   const existing = BrowserWindow.fromId(options.identifier)
   if (existing) {
@@ -189,6 +210,7 @@ export function onEaseGradient() {
   // Show the window when the page has loaded
   browserWindow.once('ready-to-show', () => {
     browserWindow.show()
+    followDocumentWindow(browserWindow)
   })
 
   // Once the page has loaded, show the selected gradient layer and follow
