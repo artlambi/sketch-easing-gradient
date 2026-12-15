@@ -195,13 +195,15 @@ export function onEaseGradient() {
   let edited = () => {}
   webContents.once('did-finish-load', () => {
     edited = followSelection(browserWindow, target => {
-      webContents.executeJavaScript(
-        target.id
-          ? `setGradientParams(${JSON.stringify(
-              target.params
-            )}, ${JSON.stringify(target.id)})`
-          : `showEmpty(${JSON.stringify(target.reason)})`
-      )
+      let script = `showEmpty(${JSON.stringify(target.reason)})`
+      if (target.shape) {
+        script = `setGradientShape(${JSON.stringify(target.shape)})`
+      } else if (target.id) {
+        script = `setGradientParams(${JSON.stringify(
+          target.params
+        )}, ${JSON.stringify(target.id)})`
+      }
+      webContents.executeJavaScript(script)
     })
   })
 
