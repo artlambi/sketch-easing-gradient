@@ -95,6 +95,13 @@ export function spring(seconds) {
     (Math.cos(damped * seconds) + (zeta / root) * Math.sin(damped * seconds))
 }
 
+// Whether a shape can take part in the melt. A layer's name can carry any
+// step count: one step has no riser to melt into, and past 100 the risers
+// are closer than a few points and each frame gets costly. Those switch at
+// once.
+export const meltable = shape =>
+  shape.kind !== 'steps' || (shape.n >= 2 && shape.n <= 100)
+
 // The shape the store says is at rest. Points, and the xs they are at,
 // are only there mid-motion. Linear keeps its handles on the
 // line's thirds, and Steps keeps them out of sight on the corners.

@@ -4,7 +4,7 @@
 // moving (a tab, a preset, a typed easing).
 import Vue from 'vue'
 import { isMuted } from './index'
-import { restOf, startMotion } from '../components/helpers/curve-motion'
+import { restOf, startMotion, meltable } from '../components/helpers/curve-motion'
 
 // How long an edit that starts a motion is held back (see whileDeferred),
 // so the layer's redraw doesn't freeze the motion's first frames
@@ -62,6 +62,8 @@ export function startCurveMotion(store) {
       jumps.includes(mutation.type) ||
       isMuted() ||
       !!state.empty ||
+      !meltable(next) ||
+      !meltable(target) ||
       window.matchMedia('(prefers-reduced-motion: reduce)').matches
     // A drag, or a layer loaded, ends a motion even when it ends where
     // that one was going

@@ -10,6 +10,16 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-15-curve-tab-motion-design.md`
 
+**Changed after this plan was carried out** (the spec has the current
+behavior):
+
+- A new step count redraws the stairs at once and reaches the layer at
+  once. It no longer slides, so the step-count lines below are out of date.
+- Grabbing a handle mid-motion finishes the motion where it was going, so a
+  click keeps the easing as picked. Review Focus 1 below is out of date.
+- Each motion samples the step edges of its own step counts, not 2–25. A
+  layer named with one step, or more than 100, switches at once.
+
 ## Global Constraints
 
 - Only the drawing moves. The layer, the store and the easing field change as they do today. Edits that start a motion are held back 150 ms with `whileDeferred`, as the tabs already are, so the layer's redraw doesn't freeze the first frames.

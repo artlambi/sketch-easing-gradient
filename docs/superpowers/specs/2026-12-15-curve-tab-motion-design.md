@@ -66,6 +66,9 @@ The values below come from the prototypes you approved, in
   300 ms straight slide from the shape showing, as in the prototype.
 - **Reduce motion:** when `prefers-reduced-motion: reduce` matches,
   everything switches instantly.
+- **Unusual step counts:** a layer's name can carry any count. One step has
+  no riser to melt into, and past 100 the risers are only a few points
+  apart, so those switch at once.
 
 ## Constraints
 
