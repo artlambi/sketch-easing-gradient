@@ -207,6 +207,14 @@ function followDocumentWindow(browserWindow) {
       return
     }
     const parent = panel.parentWindow()
+    // Off the canvas, as in the Assets view, the document has no canvas
+    // view, and Sketch's own panels go away: hide the panel until the
+    // canvas is back
+    if (!document.sketchObject.contentDrawView()) {
+      if (parent) parent.removeChildWindow(panel)
+      if (panel.isVisible()) panel.orderOut(null)
+      return
+    }
     if (parent && parent.isEqual(window)) return
     // A new document, or the one it sat on closed and took the panel along
     if (parent) parent.removeChildWindow(panel)
