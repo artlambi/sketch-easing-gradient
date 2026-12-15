@@ -48,10 +48,10 @@ input[type='range'] {
     --color-label-secondary: rgba(255, 255, 255, 0.5);
     /* The fill is not measured in dark mode yet */
     --color-slider-fill: color(display-p3 0.333 0.365 1 / 0.2);
-    /* Not measured in dark mode yet */
+    /* Handle lines: sampled from Sketch's path editing; the rest estimated */
     --color-curve-grid: rgba(255, 255, 255, 0.08);
     --color-curve-dot: rgba(255, 255, 255, 0.25);
     --color-curve-guide: rgba(255, 255, 255, 0.22);
-    --color-curve-handle-line: rgba(255, 255, 255, 0.4);
+    --color-curve-handle-line: rgba(255, 255, 255, 0.55);
   }
 }
