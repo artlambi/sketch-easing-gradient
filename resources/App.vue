@@ -30,7 +30,7 @@
         :value="Number($store.state.gradient.steps.number)"
         :min="minSteps"
         :max="maxSteps"
-        @change="$store.commit('setSteps', $event)"
+        @change="setSteps"
       />
       <easing-field v-else/>
       <select-color-space/>
@@ -50,7 +50,8 @@
 
 <script>
 import pluginCall from 'sketch-module-web-view/client'
-import { whileMuted, tabOf } from './store'
+import { whileMuted, whileDeferred, tabOf } from './store'
+import { startCurveMotion, HOLD_EDIT_MS } from './store/motion'
 
 import sectionTitle from './components/section-title.vue'
 import selectColorSpace from './components/select-color-space.vue'
@@ -82,6 +83,8 @@ export default {
     return { minSteps, maxSteps, height: 0 }
   },
   created() {
+    // The curve moves to the shape the store has
+    startCurveMotion(this.$store)
     // The plugin shows the selected gradient layer with setGradientParams,
     // or says why there's none with showEmpty
     window.showEmpty = reason => {
@@ -141,6 +144,10 @@ export default {
         this.height = height
         pluginCall('setHeight', height)
       }
+    },
+    // The curve moves to the new count: the edit waits for it to start
+    setSteps(steps) {
+      whileDeferred(HOLD_EDIT_MS, () => this.$store.commit('setSteps', steps))
     },
     setColorStops(stops) {
       this.$store.state.colorStops = stops
