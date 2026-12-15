@@ -10,9 +10,19 @@
   >
     <!-- Drawn in points, so the dots and lines keep their size -->
     <svg class="c-easingEdit-grid u-position-cover">
+      <!-- Full strength in the middle, fading to 15 % in the corners -->
+      <defs>
+        <radialGradient id="c-easingEdit-fade" r="0.71">
+          <stop offset="0" stop-color="#fff" />
+          <stop offset="1" stop-color="#fff" stop-opacity="0.15" />
+        </radialGradient>
+        <mask id="c-easingEdit-fadeMask" maskContentUnits="objectBoundingBox">
+          <rect width="1" height="1" fill="url(#c-easingEdit-fade)" />
+        </mask>
+      </defs>
       <!-- A 32nd apart, inside the edges. Drawn once: they never change, and
            dragging a handle would otherwise redraw all 961 -->
-      <g v-once class="c-easingEdit-dots">
+      <g v-once class="c-easingEdit-dots" mask="url(#c-easingEdit-fadeMask)">
         <template v-for="x in 31">
           <circle
             v-for="y in 31"
