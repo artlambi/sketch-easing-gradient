@@ -149,7 +149,7 @@ export default {
   align-items: center;
   height: 28px;
   color: var(--color-label);
-  font: 600 13px -apple-system;
+  font: 400 13px -apple-system;
 }
 
 /* A title, not a field: no fill, no arrows at the right edge, and only
@@ -162,7 +162,7 @@ export default {
   background: none;
   background-image: none;
   color: var(--color-label);
-  font: 600 13px -apple-system;
+  font: 400 13px -apple-system;
 }
 
 .c-sectionTitle-button.is-open > * {
