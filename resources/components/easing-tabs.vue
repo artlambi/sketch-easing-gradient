@@ -170,6 +170,12 @@ export default {
   color: #fff;
 }
 
+/* Held down, a tab you haven't picked darkens, as in Sketch's Color
+   panel; it's picked when you let go */
+.c-easingTabs-tab:not(.is-selected):active {
+  background: var(--color-segment-pressed);
+}
+
 /* A ring only for keyboard focus: Sketch shows none when you click */
 .c-easingTabs-tab:focus-visible {
   box-shadow: 0 0 0 2px var(--color-focus);
