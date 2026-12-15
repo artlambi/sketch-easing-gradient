@@ -23,7 +23,8 @@ Report an Issue             → https://github.com/artlambi/sketch-easing-gradie
   has not changed since 2022. The README still links it.
 - **Download Demo File** goes: the file dates from Sketch 50, tells people to
   install with Sketch Runner, links Larsen's releases, and some of its labels
-  do not match their gradients. The file stays in `docs/` for now.
+  do not match their gradients. `docs/easing-gradient-demo.sketch` goes with
+  it; git history keeps it.
 
 The README's "More" section follows the menu.
 
@@ -36,4 +37,4 @@ The README's "More" section follows the menu.
 
 ## Not in scope
 
-Refreshing the demo file, or bundling it to open in Sketch.
+A new demo file, or bundling one to open in Sketch.
