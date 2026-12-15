@@ -224,8 +224,6 @@ export function onEaseGradient() {
     edited(layerId)
   })
 
-  // The page's title bar: dragging it moves the window, and its button
-  // closes it
   // The easing function picker: a native menu, as in Sketch's own panels
   webContents.on('showEasingMenu', menu => {
     const value = showEasingMenu(browserWindow, menu)
@@ -236,6 +234,8 @@ export function onEaseGradient() {
     }
   })
 
+  // The page's title bar: dragging it moves the window, and its button
+  // closes it
   webContents.on('dragWindow', () => {
     const event = NSApp.currentEvent()
     if (event) {
