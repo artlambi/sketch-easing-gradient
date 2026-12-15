@@ -50,7 +50,8 @@ The values below come from the prototypes you approved, in
   corners soften into a wave. At the same time the shape blends from the
   stairs into the target curve. Duration is 420 ms with the ease
   `cubic-bezier(.2, .8, .2, 1)`. Let q = 1 − ease(t) be how stair-like the
-  shape is. Then shape = lerp(curve, stairs(width = (1 − q) · 1.1 / (n+1)), q).
+  shape is. Then shape = lerp(curve, stairs(width = (1 − q) · 1.1 / n), q).
+  The stairs are the plugin's `steps(n)`: risers at k/n, levels k/(n − 1).
 - **Going into Steps:** the same melt, except the corners sharpen early
   (B1). The blend uses q = ease(t). The riser width uses
   s = ease(min(1, t / 0.5)), so the corners are crisp by halfway and the
@@ -96,6 +97,10 @@ The values below come from the prototypes you approved, in
   steps, each twice, so risers can be exactly vertical. At rest, and during
   curve-to-curve springs, it is the exact cubic path.
 - Linear's handles grow from its thirds, not from its ends.
+- A handle is grabbed where it's drawn, even mid-motion, and grabbing it
+  ends the motion on the spot.
+- Edits that start a motion reach the layer 150 ms later, as the tabs'
+  already do, so the layer's redraw doesn't freeze the first frames.
 - Work happens on the `curve-tab-motion` branch, on top of
   `curve-section-title`, so the title can ship on its own.
 
@@ -106,5 +111,3 @@ The values below come from the prototypes you approved, in
   `mouseElement` is set during both.
 - How a layer change is told apart from an edit, for example by a flag set
   where the panel loads a gradient.
-- Keeping the handles' hit targets on their real positions, so a handle can
-  be grabbed even mid-motion. Grabbing one ends the motion on the spot.
