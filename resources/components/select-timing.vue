@@ -1,14 +1,17 @@
 <template>
   <div>
-    <div class="u-input-label">
+    <div id="easing-function-label" class="u-input-label">
       Easing function
     </div>
     <!-- A button that shows a native menu, as Sketch's popup buttons do: a
          select's menu can't show the curve icons -->
     <button
+      id="easing-function"
       ref="button"
       class="u-input u-input--popup"
-      @mousedown.prevent="open"
+      aria-haspopup="menu"
+      aria-labelledby="easing-function-label easing-function"
+      @mousedown.left.prevent="open"
       @keydown.space.prevent="open"
       @keydown.enter.prevent="open"
       @keydown.down.prevent="open"
