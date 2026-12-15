@@ -140,7 +140,9 @@ export default {
         stopColor,
         colorSpace,
         colorStops,
+        shape,
       ] = JSON.parse(paramsAsString)
+      this.$store.state.shape = shape || null
       this.$store.state.startColor = startColor
       this.$store.state.stopColor = stopColor
       if (colorSpaces.includes(colorSpace)) {
