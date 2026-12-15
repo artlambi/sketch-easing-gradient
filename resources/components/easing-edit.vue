@@ -48,22 +48,45 @@
       <circle class="c-easingEdit-point" cx="0" cy="100%" r="3" />
       <circle class="c-easingEdit-point" cx="100%" cy="0" r="3" />
     </svg>
-    <div
-      v-if="!isSteps"
-      :style="`left: ${ease1.x * 100}%; top: ${100 - ease1.y * 100}%`"
-      :class="{ 'is-pressed': $store.state.mouseElement === 'ease1' }"
-      class="c-easingEdit-handle"
-      @mousedown="down($event, 'ease1')"
-      @touchstart.prevent="down($event, 'ease1')"
-    />
-    <div
-      v-if="!isSteps"
-      :style="`left: ${ease2.x * 100}%; top: ${100 - ease2.y * 100}%`"
-      :class="{ 'is-pressed': $store.state.mouseElement === 'ease2' }"
-      class="c-easingEdit-handle"
-      @mousedown="down($event, 'ease2')"
-      @touchstart.prevent="down($event, 'ease2')"
-    />
+    <!-- The control handles. Arrow keys move a focused one by 0.01, or
+         0.1 with Shift -->
+    <template v-if="!isSteps">
+      <div
+        v-for="handle in handles"
+        :key="handle.id"
+        :style="`left: ${handle.ease.x * 100}%; top: ${100 - handle.ease.y * 100}%`"
+        :class="{ 'is-pressed': $store.state.mouseElement === handle.id }"
+        :aria-label="handle.label"
+        :aria-valuetext="`x ${handle.ease.x}, y ${handle.ease.y}`"
+        :aria-valuenow="handle.ease.x"
+        class="c-easingEdit-handle"
+        role="slider"
+        tabindex="0"
+        aria-valuemin="0"
+        aria-valuemax="1"
+        @mousedown.left="down($event, handle.id)"
+        @touchstart.prevent="down($event, handle.id)"
+        @keydown.left.prevent="nudge(handle.id, -1, 0, $event)"
+        @keydown.right.prevent="nudge(handle.id, 1, 0, $event)"
+        @keydown.up.prevent="nudge(handle.id, 0, 1, $event)"
+        @keydown.down.prevent="nudge(handle.id, 0, -1, $event)"
+      >
+        <!-- An SVG diamond, so its outline renders evenly at any scale -->
+        <svg
+          class="c-easingEdit-diamond"
+          viewBox="0 0 20 20"
+          aria-hidden="true"
+        >
+          <circle
+            class="c-easingEdit-focus"
+            cx="10"
+            cy="10"
+            r="7.5"
+          />
+          <path d="M10 6.375 13.625 10 10 13.625 6.375 10Z" />
+        </svg>
+      </div>
+    </template>
   </div>
 </template>
 
@@ -79,6 +102,28 @@ export default {
     },
     ease2() {
       return this.$store.state.gradient.ease2
+    },
+    handles() {
+      return [
+        { id: 'ease1', ease: this.ease1, label: 'Start control handle' },
+        { id: 'ease2', ease: this.ease2, label: 'End control handle' },
+      ]
+    },
+  },
+  methods: {
+    // Moves a handle as a drag does, within the square
+    nudge(id, dx, dy, event) {
+      const step = event.shiftKey ? 0.1 : 0.01
+      const ease = this.$store.state.gradient[id]
+      const clamp = value =>
+        Math.min(1, Math.max(0, Math.round(value * 100) / 100))
+      this.$store.commit('mouseDown', id)
+      this.$store.commit({
+        type: 'updateXY',
+        x: clamp(ease.x + dx * step),
+        y: clamp(ease.y + dy * step),
+      })
+      this.$store.commit('mouseUp')
     },
   },
 }
@@ -128,7 +173,8 @@ export default {
 
 /* A control handle, as Sketch's img-curve-adjustment-handle: an 8 pt
    diamond, white in an accent outline, filled with the accent while you
-   drag it. The handle itself is 20 pt, so it's easier to grab. */
+   drag it. Like Sketch's, it doesn't change on hover. The handle itself
+   is 20 pt, so it's easier to grab. */
 .c-easingEdit-handle {
   position: absolute;
   width: 20px;
@@ -136,23 +182,39 @@ export default {
   transform: translate(-50%, -50%);
 }
 
-.c-easingEdit-handle::before {
-  content: '';
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  box-sizing: border-box;
-  width: 6px;
-  height: 6px;
-  margin: -3px 0 0 -3px;
-  transform: rotate(45deg);
-  border: 1.25px solid var(--color-accent);
-  border-radius: 1px;
-  background: #fff;
+.c-easingEdit-handle:focus {
+  outline: none;
 }
 
-.c-easingEdit-handle.is-pressed::before {
-  border-color: #fff;
-  background: var(--color-accent);
+.c-easingEdit-diamond {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  /* Leaves the handle itself as the drag's target */
+  pointer-events: none;
+}
+
+.c-easingEdit-diamond path {
+  fill: #fff;
+  stroke: var(--color-accent);
+  stroke-width: 1.25;
+  stroke-linejoin: round;
+}
+
+.c-easingEdit-handle.is-pressed path {
+  fill: var(--color-accent);
+  stroke: #fff;
+}
+
+/* A ring around the handle while it has keyboard focus */
+.c-easingEdit-focus {
+  fill: none;
+  stroke: none;
+}
+
+.c-easingEdit-handle:focus-visible .c-easingEdit-focus {
+  stroke: var(--color-focus);
+  stroke-width: 2;
 }
 </style>
