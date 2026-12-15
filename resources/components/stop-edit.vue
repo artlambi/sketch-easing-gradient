@@ -1,8 +1,9 @@
 <template>
   <!-- Built like the Smoothing slider in Sketch's Corner Settings
        (InspectorSlider): a bar with its title inside, filled up to the
-       value, a line at the value while you hover or drag, a tick under a
-       preset, and a number field beside it -->
+       value, a line at the value while you hover or drag, and a number
+       field beside it. Sketch's slider can also mark a preset with a tick;
+       a number of stops has none worth marking. -->
   <div class="c-sliderField">
     <div
       ref="bar"
@@ -28,13 +29,6 @@
         class="c-slider-knob"
         :style="{ left: `${fraction(stops) * 100}%` }"
       />
-      <div
-        class="c-slider-preset"
-        :class="{ 'is-current': stops === preset }"
-        :style="{ left: `${fraction(preset) * 100}%` }"
-      >
-        Default
-      </div>
     </div>
     <input
       ref="input"
@@ -52,14 +46,13 @@
 </template>
 
 <script>
-// The range the slider had, and the default number of stops
+// The range the slider had
 const min = 3
 const max = 25
-const preset = 15
 
 export default {
   data() {
-    return { min, max, preset, hover: false, dragging: false }
+    return { min, max, hover: false, dragging: false }
   },
   computed: {
     stops() {
@@ -121,7 +114,8 @@ export default {
   position: relative;
   flex: 1;
   min-width: 0;
-  height: 48px;
+  /* The bar, and the value's line 1 pt over it at each end */
+  height: 27px;
   margin-right: 8px;
   cursor: ew-resize;
 }
@@ -169,33 +163,6 @@ export default {
 
 .c-slider.is-active .c-slider-knob {
   opacity: 1;
-}
-
-/* A preset: a tick under the bar and its name, in the accent color while
-   the value is on it */
-.c-slider-preset {
-  position: absolute;
-  top: 30px;
-  padding-top: 6px;
-  transform: translateX(-50%);
-  color: var(--color-label-secondary);
-  font: 400 10px -apple-system;
-  white-space: nowrap;
-}
-
-.c-slider-preset::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 50%;
-  width: 1px;
-  height: 5px;
-  margin-left: -0.5px;
-  background: currentColor;
-}
-
-.c-slider-preset.is-current {
-  color: var(--color-accent);
 }
 
 /* Over .u-input's full width */
