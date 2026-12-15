@@ -7,6 +7,7 @@
   <div
     class="c-easingTabs"
     :class="{ 'is-sliding': sliding }"
+    :style="{ '--icon-delay': `${iconDelay}ms` }"
     role="radiogroup"
     aria-label="Easing"
   >
@@ -48,6 +49,10 @@ import { curve, line, stairs } from './helpers/easing-icons'
 
 // As the transitions in .c-easingTabs.is-sliding
 const SLIDE_MS = 150
+// When the sliding fill gets to the picked tab's icon, by how many tabs it
+// moves: on its curve, half of one tab's width takes 30 ms of the 150, and
+// one and a half tabs' 52 ms
+const ICON_DELAY_MS = [0, 30, 52]
 
 const tabs = [
   { value: 'linear', title: 'Linear', icon: line },
@@ -57,7 +62,7 @@ const tabs = [
 
 export default {
   data() {
-    return { tabs, sliding: false }
+    return { tabs, sliding: false, iconDelay: 0 }
   },
   computed: {
     selected() {
@@ -77,6 +82,8 @@ export default {
     // slide's first frames.
     choose(value) {
       if (value === this.selected) return
+      const index = tabs.findIndex(tab => tab.value === value)
+      this.iconDelay = ICON_DELAY_MS[Math.abs(index - this.selectedIndex)]
       this.sliding = true
       clearTimeout(this.slideTimer)
       // Longer than the slide, and still ends it with reduced motion,
@@ -133,9 +140,9 @@ export default {
 }
 
 /* As in Sketch, the icon you leave turns grey at once, and the one you
-   pick turns white when the fill gets there, not on the bare track */
+   pick turns white as the fill gets to it, not on the bare track */
 .c-easingTabs.is-sliding .c-easingTabs-tab.is-selected {
-  transition: color 0s 150ms;
+  transition: color 0s var(--icon-delay);
 }
 
 @media (prefers-reduced-motion: reduce) {
