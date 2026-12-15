@@ -78,7 +78,7 @@ export default {
       // where it doesn't run
       this.slideTimer = setTimeout(() => {
         this.sliding = false
-      }, 200)
+      }, 300)
       this.$store.commit('setTab', value)
     },
     // Arrow keys move the choice, as in a group of radio buttons
@@ -117,10 +117,12 @@ export default {
   background: var(--color-accent);
 }
 
-/* Timed from a recording of Sketch's own segmented control at 120 fps:
-   the fill gets there in about 40 ms, fast at first and settling in */
+/* Fast at first and settling in, as Sketch's own segmented controls
+   move. Sketch's gets there in about 40 ms at 120 fps; this panel draws
+   at 60 fps and its first frame comes about 20 ms after the click, so
+   40 ms showed one frame of the move. 150 ms shows about six. */
 .c-easingTabs-fill.is-sliding {
-  transition: transform 40ms cubic-bezier(0.2, 0, 0, 1);
+  transition: transform 150ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 @media (prefers-reduced-motion: reduce) {
