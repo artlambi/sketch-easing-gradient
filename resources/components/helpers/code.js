@@ -77,17 +77,43 @@ ${list.join(',\n')}
 );`
 }
 
+// hsl() is always sRGB, so a P3 document's colors are converted to sRGB
+// for it, clipped to sRGB where they fall outside it
+const fromP3 = [
+  [1.2249401, -0.2249404, 0],
+  [-0.0420569, 1.0420571, 0],
+  [-0.0196376, -0.0786361, 1.0982735],
+]
+function srgb(color, p3) {
+  if (!p3) return { color, clipped: false }
+  const toLinear = c =>
+    c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)
+  const toGamma = c =>
+    c <= 0.0031308 ? c * 12.92 : 1.055 * Math.pow(c, 1 / 2.4) - 0.055
+  const linear = color.slice(0, 3).map(c => toLinear(c / 255))
+  const mixed = fromP3.map(row => row.reduce((sum, m, i) => sum + m * linear[i], 0))
+  const clipped = mixed.some(c => c < -0.0005 || c > 1.0005)
+  const rgb = mixed.map(c => Math.round(toGamma(Math.min(1, Math.max(0, c))) * 255))
+  return { color: [...rgb, color[3] === undefined ? 1 : color[3]], clipped }
+}
+
 // For postcss-easing-gradients: the two colors and the easing, which the
 // plugin turns into stops at build time, then the stops themselves for
 // where it isn't used. As the plugin wrote it before, with the direction.
 function postcss(state) {
   const { stops, shape, colorSpace, colorStops, timingString } = state
   const line = cssLine(shape)
+  const p3 = shape && shape.p3
   const fallback = `.forNow {
   background-image: linear-gradient(
     ${line.angle}deg,
 ${stops
-  .map(stop => `    ${chroma(stop.color).css('hsl')} ${percent(line.at(stop.position))}`)
+  .map(
+    stop =>
+      `    ${p3 ? cssColor(stop.color, true) : chroma(stop.color).css('hsl')} ${percent(
+        line.at(stop.position)
+      )}`
+  )
   .join(',\n')}
   );
 }`
@@ -98,16 +124,31 @@ ${stops
  */
 ${fallback}`
   }
+  const ends = [stops[0], stops[stops.length - 1]].map(stop => srgb(stop.color, p3))
+  const notes = []
+  if (p3) {
+    notes.push(
+      ends.some(end => end.clipped)
+        ? " * The colors are converted from Display P3 to sRGB, which hsl() is\n * in, and clipped where sRGB can't show them."
+        : " * The colors are converted from Display P3 to sRGB, which hsl() is in."
+    )
+  }
+  const [start, end] = [line.at(0), line.at(1)]
+  if (Math.abs(start) > 0.0005 || Math.abs(end - 1) > 0.0005) {
+    notes.push(
+      ` * Sketch's gradient runs from ${percent(start)} to ${percent(end)} of CSS's line, and\n * the plugin spreads it from 0% to 100%: .forNow keeps Sketch's ends.`
+    )
+  }
   return `/*
  * Use with postcss-easing-gradients, set to colorMode: '${colorSpace}'
- * and colorStops: ${colorStops}
+ * and colorStops: ${colorStops}${notes.length ? `\n *\n${notes.join('\n *\n')}` : ''}
  */
 .future {
   background-image: linear-gradient(
     ${line.angle}deg,
-    ${chroma(state.startColor).css('hsl')},
+    ${chroma(ends[0].color).css('hsl')},
     ${timingString},
-    ${chroma(state.stopColor).css('hsl')}
+    ${chroma(ends[1].color).css('hsl')}
   );
 }
 
@@ -158,10 +199,35 @@ ${list.join(',\n')}
 )`
 }
 
-// UIKit: a CAGradientLayer, whose start and end points are the same 0 to 1
-// points too
-function uiKitSwift({ stops, shape }) {
+// UIKit: a CAGradientLayer, whose start and end points are 0 to 1 points
+// too. But it lays its gradient out in that unit square and stretches it
+// with the layer, while Sketch keeps the gradient square to its line in the
+// layer's own size. So a slanted gradient on a layer that isn't square needs
+// its end point moved, for that shape: along the direction that is square
+// to Sketch's bands once stretched, as far as Sketch's end reaches.
+function caPoints(shape) {
   const { from, to } = points(shape)
+  const width = (shape && shape.width) || 1
+  const height = (shape && shape.height) || 1
+  const dx = to.x - from.x
+  const dy = to.y - from.y
+  if (dx === 0 || dy === 0 || width === height) return { from, to, sized: '' }
+  const vx = dx * width * width
+  const vy = dy * height * height
+  const scale = (dx * vx + dy * vy) / (vx * vx + vy * vy)
+  return {
+    from,
+    to: { x: from.x + vx * scale, y: from.y + vy * scale },
+    sized: `${num(width, 1)} × ${num(height, 1)}`,
+  }
+}
+const caNote = (sized, comment) =>
+  sized
+    ? `${comment} For a ${sized} layer: CAGradientLayer stretches its gradient with\n${comment} the layer, so these points keep Sketch's angle at this size.\n`
+    : ''
+
+function uiKitSwift({ stops, shape }) {
+  const { from, to, sized } = caPoints(shape)
   const p3 = shape && shape.p3
   const init = p3 ? 'UIColor(displayP3Red:' : 'UIColor(red:'
   const colors = stops.map(stop => {
@@ -169,7 +235,7 @@ function uiKitSwift({ stops, shape }) {
     const a = opaque(stop.color) ? '1' : num(stop.color[3])
     return `  ${init} ${r}, green: ${g}, blue: ${b}, alpha: ${a}).cgColor`
   })
-  return `${note(shape, '//')}let gradient = CAGradientLayer()
+  return `${note(shape, '//')}${caNote(sized, '//')}let gradient = CAGradientLayer()
 gradient.colors = [
 ${colors.join(',\n')}
 ]
@@ -179,7 +245,7 @@ gradient.endPoint = CGPoint(x: ${num(to.x)}, y: ${num(to.y)})`
 }
 
 function uiKitObjC({ stops, shape }) {
-  const { from, to } = points(shape)
+  const { from, to, sized } = caPoints(shape)
   const p3 = shape && shape.p3
   const init = p3 ? 'colorWithDisplayP3Red:' : 'colorWithRed:'
   const colors = stops.map(stop => {
@@ -187,7 +253,7 @@ function uiKitObjC({ stops, shape }) {
     const a = opaque(stop.color) ? '1' : num(stop.color[3])
     return `  (id)[UIColor ${init}${r} green:${g} blue:${b} alpha:${a}].CGColor`
   })
-  return `${note(shape, '//')}CAGradientLayer *gradient = [CAGradientLayer layer];
+  return `${note(shape, '//')}${caNote(sized, '//')}CAGradientLayer *gradient = [CAGradientLayer layer];
 gradient.colors = @[
 ${colors.join(',\n')}
 ];
