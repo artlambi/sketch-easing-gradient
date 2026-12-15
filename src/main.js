@@ -4,6 +4,7 @@ import BrowserWindow from 'sketch-module-web-view'
 import * as helpers from './lib/helpers'
 import { setInterpolation } from './lib/color-interpolation'
 import { findLayer, followSelection } from './lib/follow-selection'
+import showEasingMenu from './lib/easing-menu'
 
 const UI = require('sketch/ui') // eslint-disable-line import/no-unresolved
 const dom = require('sketch/dom') // eslint-disable-line import/no-unresolved
@@ -215,6 +216,16 @@ export function onEaseGradient() {
 
   // The page's title bar: dragging it moves the window, and its button
   // closes it
+  // The easing function picker: a native menu, as in Sketch's own panels
+  webContents.on('showEasingMenu', menu => {
+    const value = showEasingMenu(browserWindow, menu)
+    if (value) {
+      webContents.executeJavaScript(
+        `setTimingFunction(${JSON.stringify(value)})`
+      )
+    }
+  })
+
   webContents.on('dragWindow', () => {
     const event = NSApp.currentEvent()
     if (event) {
