@@ -10,13 +10,18 @@
       class="c-slider"
       :class="{ 'is-active': hover || dragging }"
       role="slider"
+      tabindex="0"
       aria-label="Color stops"
       :aria-valuemin="min"
       :aria-valuemax="max"
       :aria-valuenow="stops"
       @mouseenter="hover = true"
       @mouseleave="hover = false"
-      @mousedown.prevent="drag"
+      @mousedown.left.prevent="drag"
+      @keydown.up.prevent="step(1, $event)"
+      @keydown.right.prevent="step(1, $event)"
+      @keydown.down.prevent="step(-1, $event)"
+      @keydown.left.prevent="step(-1, $event)"
     >
       <div class="c-slider-track">
         <div
@@ -60,8 +65,9 @@ export default {
     },
   },
   methods: {
+    // Kept on the bar: a layer's name can hold any number of stops
     fraction(value) {
-      return (value - min) / (max - min)
+      return Math.min(1, Math.max(0, (value - min) / (max - min)))
     },
     set(value) {
       const stops = Math.min(max, Math.max(min, Math.round(value)))
@@ -72,9 +78,13 @@ export default {
       // Show the clamped value even when the store didn't change
       this.$refs.input.value = stops
     },
-    // As in Sketch's fields, Shift steps by 10
+    // As in Sketch's fields, Shift steps by 10. In the field, from what's
+    // typed there, even before it's committed.
     step(dir, event) {
-      this.set(this.stops + dir * (event.shiftKey ? 10 : 1))
+      const typed =
+        event.target === this.$refs.input ? parseFloat(event.target.value) : NaN
+      const from = Number.isNaN(typed) ? this.stops : typed
+      this.set(from + dir * (event.shiftKey ? 10 : 1))
     },
     type(input) {
       const value = parseFloat(input.value)
@@ -161,8 +171,18 @@ export default {
   transition: opacity 0.15s;
 }
 
-.c-slider.is-active .c-slider-knob {
+.c-slider.is-active .c-slider-knob,
+.c-slider:focus .c-slider-knob {
   opacity: 1;
+}
+
+/* Focus rings as on the fields */
+.c-slider:focus {
+  outline: none;
+}
+
+.c-slider:focus .c-slider-track {
+  box-shadow: 0 0 0 2px var(--color-focus);
 }
 
 /* Over .u-input's full width */
