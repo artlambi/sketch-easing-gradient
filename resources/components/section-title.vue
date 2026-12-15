@@ -142,12 +142,12 @@ export default {
 </script>
 
 <style>
-/* 28 pt tall on every tab, so the curve starts 8 pt under it on all
-   three. The panel's 13 pt text, as Sketch's section titles. */
+/* 25 pt tall on every tab, as the old picker row was, so the curve starts
+   where it did on Curve and 8 pt under the title on all three. The panel's 13 pt text, as Sketch's section titles. */
 .c-sectionTitle {
   display: flex;
   align-items: center;
-  height: 28px;
+  height: 25px;
   color: var(--color-label);
   font: 400 13px -apple-system;
 }
@@ -158,7 +158,11 @@ export default {
 .c-sectionTitle-button.u-input--popup,
 .c-sectionTitle-button.u-input--popup.is-open {
   width: auto;
-  padding: 0;
+  /* The focus ring's 2 px needs room round the words, so the padding gives
+     it and the negative margin takes it back: the words stay at the
+     panel's inset, in line with the plain title on Linear and Steps. */
+  padding: 0 4px;
+  margin: 0 -4px;
   background: none;
   background-image: none;
   color: var(--color-label);

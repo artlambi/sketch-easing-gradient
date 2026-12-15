@@ -78,6 +78,9 @@ export default function showPopupMenu(browserWindow, { groups, value, rect }) {
   // state, whatever the cell did.
   if (multiCheck) cell.setAltersStateOfSelectedItem(false)
   cell.setMenu(menu)
+  // The cell has its own auto-enabling, apart from the menu's: off, so the
+  // disabled items stay disabled
+  cell.setAutoenablesItems(false)
   allItems.forEach(({ item, checked }) => item.setState(checked ? 1 : 0))
   if (selected) cell.selectItem(selected)
   else cell.selectItem(null)

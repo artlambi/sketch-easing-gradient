@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - Panel width 247 pt, content inset 15 pt, rows 8 pt apart (`App.vue`).
-- Title row height: 28 pt on every tab.
+- Title row height: 25 pt on every tab.
 - Curve title: left-aligned, no icon, `<preset> · <type>` for Ease In, Ease Out and Ease In and Out (Basic included), `<preset>` alone for Ease and Custom, then the chevrons.
 - Linear and Steps titles: the words `Linear` and `Steps`, plain text, no menu.
 - Menu groups, in order: Ease, Ease In, Ease Out, Ease In and Out | Custom | Basic, Sine, Quad, Cubic, Quart, Quint, Expo, Circ.
@@ -79,7 +79,7 @@ git commit -m "Let the panel's menus check several items and disable some"
 
 - [ ] **Step 1: Write `section-title.vue`**
 
-On Linear and Steps it renders the tab's name in a 28 pt row. On Curve it renders a `popup-button` with `label` `Easing: <title>`, the title text, and the chevrons inline right after the words (an inline SVG of the `u-input--popup` chevron path, so it doesn't stick to the right edge).
+On Linear and Steps it renders the tab's name in a 25 pt row. On Curve it renders a `popup-button` with `label` `Easing: <title>`, the title text, and the chevrons inline right after the words (an inline SVG of the `u-input--popup` chevron path, so it doesn't stick to the right edge).
 
 Menu values are prefixed so one `pick(value)` can tell them apart: `preset:<timingFunction>` for Ease, Ease In, Ease Out, Ease In and Out and Custom (`preset:cubic-bezier`), and `type:<advanced>` for the types, with Basic as `type:` (empty). Picking a preset sets `state.timingFunction`. Picking a type sets `state.timingFunctionAdvanced`. Both then commit `updateXYXY`, as the two old pickers did. Pass `checked` on every option, and `disabled` on types when `timingFunction` doesn't include `ease-`. Pass the current `preset:<timingFunction>` as `value`, so the menu opens lined up on the preset.
 

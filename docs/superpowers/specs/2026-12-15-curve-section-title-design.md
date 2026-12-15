@@ -51,8 +51,8 @@ tab, since Steps has no Color Stops. That's outside this change.
 
 ## My calls (correct any)
 
-- The title row stays 28 pt tall, so the curve stays where it is on Curve
-  today, 8 pt below the title.
+- The title row stays 25 pt tall, as the old picker row was, so the curve
+  stays where it is on Curve today, 8 pt below the title.
 - The title uses the panel's 13 pt text, as Sketch's title does: no field
   background, the chevron right after the words, and pressed and focus
   states as the other popup buttons have.
