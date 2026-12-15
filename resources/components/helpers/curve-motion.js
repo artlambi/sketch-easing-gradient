@@ -1,11 +1,11 @@
+import { minSteps, maxSteps } from './timing.js'
+
 // The math for the curve's motion between shapes: Linear, Curve and Steps.
 // Pure functions, no drawing. A motion is asked "what shows at this many
 // milliseconds?" and answers with the shape to draw and whether it is done.
 
 // Exact at both ends, so a motion starts and ends on its shapes
 const lerp = (a, b, p) => a * (1 - p) + b * p
-const minSteps = 2
-const maxSteps = 25
 
 // Where the curve can be sampled while it moves between curve and steps:
 // an even grid, plus both sides of every riser any step count can have

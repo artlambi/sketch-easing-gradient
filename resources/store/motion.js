@@ -45,6 +45,8 @@ export function startCurveMotion(store) {
     const started = performance.now()
     const tick = now => {
       const next = step(now - started)
+      // Frozen, so Vue doesn't observe a new array every frame
+      if (next.shown.points) Object.freeze(next.shown.points)
       Object.assign(shown, next.shown)
       frame = next.done ? null : requestAnimationFrame(tick)
     }
@@ -52,6 +54,13 @@ export function startCurveMotion(store) {
   }
 
   store.subscribe((mutation, state) => {
+    // Grabbing a handle mid-motion: the handle keeps the spot it is drawn
+    // at, so the motion ends there and the handle stays under the cursor
+    if (mutation.type === 'mouseDown' && frame !== null) {
+      const handle = state.mouseElement === 'ease2' ? ['x2', 'y2'] : ['x1', 'y1']
+      store.commit({ type: 'updateXY', x: shown[handle[0]], y: shown[handle[1]] })
+      return
+    }
     const next = restOf(state)
     const instant =
       jumps.includes(mutation.type) ||

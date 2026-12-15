@@ -31,7 +31,7 @@ export default {
     // it's the cubic from the handles, so null.
     line() {
       if (shown.points) {
-        return XS.map(({ x }, i) => `${x},${1 - shown.points[i]}`).join(' ')
+        return XS.map(({ x }, i) => `${x.toFixed(4)},${(1 - shown.points[i]).toFixed(4)}`).join(' ')
       }
       return shown.kind === 'steps' ? this.$store.state.polyLineString : null
     },

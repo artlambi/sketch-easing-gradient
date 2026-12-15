@@ -107,7 +107,7 @@ import { shown } from '../store/motion'
 export default {
   mixins: [mouse],
   computed: {
-    // Linear's handles sit on its ends, and steps have none
+    // Linear's handles sit on its thirds, and steps have none
     isCurve() {
       return tabOf(this.$store.state) === 'curve'
     },
@@ -136,14 +136,15 @@ export default {
     // Moves a handle as a drag does, within the square
     nudge(id, dx, dy, event) {
       const step = event.shiftKey ? 0.1 : 0.01
-      const ease = this.$store.state.gradient[id]
+      // Read before mouseDown, which may move the handle to where it's drawn
+      const { x, y } = this.$store.state.gradient[id]
       const clamp = value =>
         Math.min(1, Math.max(0, Math.round(value * 100) / 100))
       this.$store.commit('mouseDown', id)
       this.$store.commit({
         type: 'updateXY',
-        x: clamp(ease.x + dx * step),
-        y: clamp(ease.y + dy * step),
+        x: clamp(x + dx * step),
+        y: clamp(y + dy * step),
       })
       this.$store.commit('mouseUp')
     },
