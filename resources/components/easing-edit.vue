@@ -133,10 +133,11 @@ export default {
     },
   },
   methods: {
-    // Moves a handle as a drag does, within the square
+    // Moves a handle as a drag does, within the square. Off the Curve tab
+    // a handle can keep focus while it fades out: its keys do nothing.
     nudge(id, dx, dy, event) {
+      if (!this.isCurve) return
       const step = event.shiftKey ? 0.1 : 0.01
-      // Read before mouseDown, which may move the handle to where it's drawn
       const { x, y } = this.$store.state.gradient[id]
       const clamp = value =>
         Math.min(1, Math.max(0, Math.round(value * 100) / 100))
