@@ -16,14 +16,14 @@
       <line class="c-easingEdit-middle" x1="50%" y1="100%" x2="50%" y2="50%" />
       <line class="c-easingEdit-middle" x1="0" y1="50%" x2="50%" y2="50%" />
       <line class="c-easingEdit-middle" x1="100%" y1="50%" x2="50%" y2="50%" />
-      <!-- An eighth apart, inside the edges -->
+      <!-- A sixteenth apart, inside the edges -->
       <g class="c-easingEdit-dots">
-        <template v-for="x in 7">
+        <template v-for="x in 15">
           <circle
-            v-for="y in 7"
+            v-for="y in 15"
             :key="`${x}-${y}`"
-            :cx="`${x * 12.5}%`"
-            :cy="`${y * 12.5}%`"
+            :cx="`${x * 6.25}%`"
+            :cy="`${y * 6.25}%`"
             r="0.75"
           />
         </template>
