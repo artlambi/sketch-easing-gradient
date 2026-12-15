@@ -71,7 +71,12 @@ function isCSSShorthand(state) {
     state.timingFunction == 'ease-in' ||
     state.timingFunction == 'ease-out'
   ) {
-    if (!state.timingFunctionAdvanced) {
+    // Only the ease-in and ease-out presets have types: one left over from
+    // them doesn't apply to plain ease
+    if (
+      !state.timingFunction.includes('ease-') ||
+      !state.timingFunctionAdvanced
+    ) {
       return true
     }
   }
