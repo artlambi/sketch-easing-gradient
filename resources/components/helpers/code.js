@@ -279,7 +279,7 @@ export function copyMenu(state) {
     [
       {
         title: 'Jetpack Compose',
-        icon: 'img-device-phone-17',
+        icon: 'phone-dot-17',
         code: compose(state),
       },
     ],
