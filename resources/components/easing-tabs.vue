@@ -6,12 +6,12 @@
        slides to the tab you pick. -->
   <div
     class="c-easingTabs"
+    :class="{ 'is-sliding': sliding }"
     role="radiogroup"
     aria-label="Easing"
   >
     <span
       class="c-easingTabs-fill"
-      :class="{ 'is-sliding': sliding }"
       :style="{ transform: `translateX(${selectedIndex * 100}%)` }"
       aria-hidden="true"
     />
@@ -46,7 +46,7 @@ import { tabOf, whileDeferred } from '../store'
 import { easeMap } from './helpers/ease-map'
 import { curve, line, stairs } from './helpers/easing-icons'
 
-// As .c-easingTabs-fill.is-sliding's transition
+// As the transitions in .c-easingTabs.is-sliding
 const SLIDE_MS = 150
 
 const tabs = [
@@ -128,12 +128,19 @@ export default {
    move. Sketch's gets there in about 40 ms at 120 fps; this panel draws
    at 60 fps and its first frame comes about 20 ms after the click, so
    40 ms showed one frame of the move. 150 ms shows about six. */
-.c-easingTabs-fill.is-sliding {
+.c-easingTabs.is-sliding .c-easingTabs-fill {
   transition: transform 150ms cubic-bezier(0.2, 0, 0, 1);
 }
 
+/* As in Sketch, the icon you leave turns grey at once, and the one you
+   pick turns white when the fill gets there, not on the bare track */
+.c-easingTabs.is-sliding .c-easingTabs-tab.is-selected {
+  transition: color 0s 150ms;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .c-easingTabs-fill.is-sliding {
+  .c-easingTabs.is-sliding .c-easingTabs-fill,
+  .c-easingTabs.is-sliding .c-easingTabs-tab.is-selected {
     transition: none;
   }
 }
