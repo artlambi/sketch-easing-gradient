@@ -42,8 +42,15 @@
       />
     </div>
     <!-- An 11 pt icon at the field's left, as Sketch's own fields have:
-         "commits" from the central icon system, a stop on a line -->
+         "commits" from the central icon system, a stop on a line. As in
+         Sketch, dragging it left or right changes the number; clicking
+         the number lets you type one. -->
     <div class="c-sliderField-field">
+      <span
+        class="c-sliderField-scrub"
+        aria-hidden="true"
+        @mousedown.left.prevent="scrub"
+      />
       <svg
         class="c-sliderField-icon"
         width="11"
@@ -111,6 +118,25 @@ export default {
         event.target === this.$refs.input ? parseFloat(event.target.value) : NaN
       const from = Number.isNaN(typed) ? this.value : typed
       this.set(from + dir * (event.shiftKey ? 10 : 1))
+    },
+    // Dragging the icon: a step every 2 pt, 10 with Shift, as the arrow
+    // keys step
+    scrub(event) {
+      if (this.disabled) return
+      const from = this.value
+      const startX = event.clientX
+      const follow = e => {
+        const steps = Math.round((e.clientX - startX) / 2)
+        this.set(from + steps * (e.shiftKey ? 10 : 1))
+      }
+      const release = () => {
+        document.body.classList.remove('is-scrubbing')
+        window.removeEventListener('mousemove', follow)
+        window.removeEventListener('mouseup', release)
+      }
+      document.body.classList.add('is-scrubbing')
+      window.addEventListener('mousemove', follow)
+      window.addEventListener('mouseup', release)
     },
     type(input) {
       const value = parseFloat(input.value)
@@ -227,6 +253,27 @@ export default {
   left: 8px;
   color: var(--color-icon);
   pointer-events: none;
+}
+
+/* The icon's end of the field, 23 pt wide, where a drag scrubs */
+.c-sliderField-scrub {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1;
+  width: 23px;
+  cursor: ew-resize;
+}
+
+/* The cursor stays while you scrub, wherever the pointer goes */
+body.is-scrubbing,
+body.is-scrubbing * {
+  cursor: ew-resize !important;
+}
+
+.c-sliderField.is-disabled .c-sliderField-scrub {
+  cursor: default;
 }
 
 /* Disabled: the title and dash in the secondary label color, the icon

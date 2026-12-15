@@ -1,18 +1,23 @@
 <template>
   <!-- The easing as CSS writes it, on every tab: its name, and the numbers
-       it stands for. Type or paste an easing to set it, such as
-       cubic-bezier(.4, 0, .2, 1), ease-out, steps(4) or just four numbers;
-       the panel switches to that easing's tab. -->
-  <div class="c-easingField">
+       it stands for. As in Sketch's RGBA fields, the name is a label and
+       a click selects the numbers, ready to change. Type four numbers (or
+       the count on Steps), or paste a whole easing such as ease-out,
+       cubic-bezier(.4, 0, .2, 1) or steps(4); the panel switches to that
+       easing's tab. -->
+  <label
+    class="u-input c-easingField"
+    :class="{ 'is-editing': editing }"
+  >
+    <span class="c-easingField-name">{{ text.name }}</span>
     <input
       ref="input"
-      class="u-input c-easingField-input"
-      :class="{ 'is-editing': editing }"
+      class="c-easingField-input"
       type="text"
-      aria-label="Easing"
+      :aria-label="`Easing: ${text.name}`"
       spellcheck="false"
       autocomplete="off"
-      :value="editing ? text.css : ''"
+      :value="text.numbers"
       @mousedown="clicked = !editing"
       @focus="edit"
       @mouseup="keepSelection"
@@ -20,15 +25,7 @@
       @keydown.enter.prevent="$event.target.blur()"
       @keydown.esc.prevent="cancel"
     />
-    <div
-      v-if="!editing"
-      class="c-easingField-display"
-      aria-hidden="true"
-    >
-      <span class="c-easingField-name">{{ text.name }}</span>
-      <span class="c-easingField-numbers">{{ text.numbers }}</span>
-    </div>
-  </div>
+  </label>
 </template>
 
 <script>
@@ -44,7 +41,7 @@ export default {
     },
   },
   methods: {
-    // All of it selected, so what you type or paste replaces it
+    // The numbers selected, so what you type or paste replaces them
     edit() {
       this.editing = true
       this.cancelled = false
@@ -58,14 +55,19 @@ export default {
       this.$refs.input.select()
     },
     // Sets what was typed, if it's an easing; otherwise the field goes back
-    // to the current one
+    // to the current one. On Steps, a lone number is the count.
     commit(event) {
+      const { input } = this.$refs
       const { value } = event.target
       this.editing = false
       this.clicked = false
-      if (this.cancelled || value === this.text.css) return
-      const timing = parseTiming(value)
-      if (timing) this.$store.commit('setTiming', timing)
+      if (!this.cancelled && value.trim() !== this.text.numbers) {
+        const steps = this.text.name === 'steps' && /^\s*\d+\s*$/.test(value)
+        const timing = parseTiming(steps ? `steps(${value})` : value)
+        if (timing) this.$store.commit('setTiming', timing)
+      }
+      // Vue leaves the input alone when the easing didn't change
+      input.value = this.text.numbers
     },
     cancel() {
       this.cancelled = true
@@ -76,41 +78,38 @@ export default {
 </script>
 
 <style>
-.c-easingField {
-  position: relative;
-}
-
-.c-easingField .c-easingField-input {
-  padding: 0 8px;
-  color: transparent;
-  cursor: text;
-  font-variant-numeric: tabular-nums;
-}
-
-.c-easingField .c-easingField-input.is-editing {
-  color: var(--color-label);
-}
-
-.c-easingField-display {
-  position: absolute;
-  top: 0;
-  right: 8px;
-  left: 8px;
-  display: flex;
-  justify-content: space-between;
+.u-input.c-easingField {
   gap: 8px;
-  overflow: hidden;
-  font: 11px/25px -apple-system;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  pointer-events: none;
+  padding: 0 8px;
+  cursor: text;
 }
 
 .c-easingField-name {
+  flex: none;
   color: var(--color-label);
+  white-space: nowrap;
+  cursor: text;
 }
 
-.c-easingField-numbers {
+/* The numbers, on the right as in the RGBA fields */
+.c-easingField-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
   color: var(--color-label-secondary);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  outline: none;
+  cursor: text;
+  -webkit-user-select: text;
+}
+
+.c-easingField.is-editing .c-easingField-input {
+  color: var(--color-label);
 }
 </style>
