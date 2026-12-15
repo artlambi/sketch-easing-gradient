@@ -94,6 +94,11 @@ export default {
   created() {
     // The plugin shows the selected gradient layer with setGradientParams,
     // or says why there's none with showEmpty
+    // The plugin says when the panel stops or starts being the active
+    // window, so the chosen tab can turn grey as Sketch's do
+    window.setPanelActive = active => {
+      document.documentElement.classList.toggle('is-panelInactive', !active)
+    }
     window.showEmpty = reason => {
       this.$store.state.targetId = null
       this.$store.state.empty = reason
