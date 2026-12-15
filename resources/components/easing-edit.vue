@@ -134,12 +134,14 @@ export default {
 </script>
 
 <style>
-/* The tile: the fields' color and corners */
+/* The tile: the fields' color and corners, inside a faint edge like the
+   one around Sketch's color square */
 .c-easingEdit-grid {
   z-index: -1;
   overflow: visible;
   border-radius: 7px;
   background: var(--color-field);
+  box-shadow: inset 0 0 0 1px var(--color-curve-border);
 }
 
 .c-easingEdit-points {
