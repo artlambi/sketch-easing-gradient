@@ -2,7 +2,6 @@
   <!-- The color space the colors mix in, under the curve on every tab.
        With no label or icon beside it: the space's name says what it is. -->
   <popup-button
-    class="c-selectColorSpace"
     :label="`Color space: ${title}`"
     :groups="menu"
     :value="$store.state.colorSpace"
