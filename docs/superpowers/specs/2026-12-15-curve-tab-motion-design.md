@@ -97,8 +97,9 @@ The values below come from the prototypes you approved, in
   steps, each twice, so risers can be exactly vertical. At rest, and during
   curve-to-curve springs, it is the exact cubic path.
 - Linear's handles grow from its thirds, not from its ends.
-- A handle is grabbed where it's drawn, even mid-motion, and grabbing it
-  ends the motion on the spot.
+- Grabbing a handle mid-motion ends the motion where it was going, so a
+  click that doesn't drag leaves the easing as picked. A drag then takes the
+  handle to the cursor, as any drag does.
 - Edits that start a motion reach the layer 150 ms later, as the tabs'
   already do, so the layer's redraw doesn't freeze the first frames.
 - Work happens on the `curve-tab-motion` branch, on top of
