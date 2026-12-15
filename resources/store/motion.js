@@ -58,7 +58,9 @@ export function startCurveMotion(store) {
     // at, so the motion ends there and the handle stays under the cursor
     if (mutation.type === 'mouseDown' && frame !== null) {
       const handle = state.mouseElement === 'ease2' ? ['x2', 'y2'] : ['x1', 'y1']
-      store.commit({ type: 'updateXY', x: shown[handle[0]], y: shown[handle[1]] })
+      // The spring can overshoot; a curve's x must stay within 0 to 1
+      const x = Math.min(1, Math.max(0, shown[handle[0]]))
+      store.commit({ type: 'updateXY', x, y: shown[handle[1]] })
       return
     }
     const next = restOf(state)
