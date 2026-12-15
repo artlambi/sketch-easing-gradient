@@ -89,6 +89,11 @@ export default {
   data() {
     return { hover: false, dragging: false }
   },
+  // Removed mid-drag, as Color Stops is when a layer with steps gets
+  // selected: the drag ends, so its listeners and cursor don't stay
+  beforeDestroy() {
+    if (this.release) this.release()
+  },
   methods: {
     // Kept on the bar: a layer's name can hold any number of stops
     fraction(value) {
@@ -120,10 +125,12 @@ export default {
         this.set(from + steps * (e.shiftKey ? 10 : 1))
       }
       const release = () => {
+        this.release = null
         document.body.classList.remove('is-scrubbing')
         window.removeEventListener('mousemove', follow)
         window.removeEventListener('mouseup', release)
       }
+      this.release = release
       document.body.classList.add('is-scrubbing')
       window.addEventListener('mousemove', follow)
       window.addEventListener('mouseup', release)
@@ -142,10 +149,12 @@ export default {
         this.set(this.min + x * (this.max - this.min))
       }
       const release = () => {
+        this.release = null
         this.dragging = false
         window.removeEventListener('mousemove', follow)
         window.removeEventListener('mouseup', release)
       }
+      this.release = release
       this.dragging = true
       follow(event)
       window.addEventListener('mousemove', follow)

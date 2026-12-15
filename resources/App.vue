@@ -39,8 +39,8 @@
       </div>
       <easing-field/>
       <select-color-space/>
-      <!-- Steps set their own stops, two per step: as in the original, only
-           curves get the stops slider -->
+      <!-- Steps set their own stops, two per step: as in the original, the
+           stops slider is only on Linear and Curve -->
       <slider-field
         v-if="tab !== 'steps'"
         title="Color Stops"
