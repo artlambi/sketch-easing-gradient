@@ -14,7 +14,6 @@ anything, so it has to be quick enough never to slow anyone down.
   shape to its new one.
 - Picking another preset or type from the title menu moves it too, and so
   does typing a new curve in the easing field.
-- Changing the step count moves the steps to their new heights.
 
 ## Non-goals and anti-goals
 
@@ -60,8 +59,8 @@ The values below come from the prototypes you approved, in
 - **Handles to and from Steps:** they shrink into the curve's two ends and
   fade, or grow out of the ends, over the first ~70% of the motion. That is
   ease(min(1, 1.4 t)).
-- **Step count:** each point slides straight to its new height in 300 ms
-  with the same ease.
+- **Step count:** a new count redraws the stairs at once, as before this
+  work, and the layer gets it at once.
 - **Interruptions:** a new change mid-motion starts from the shape that is
   showing. If the motion being interrupted involves Steps, the new one is a
   300 ms straight slide from the shape showing, as in the prototype.

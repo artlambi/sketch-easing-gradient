@@ -170,12 +170,6 @@ export function startMotion(from, to) {
     }
   }
 
-  // Steps to steps: the staircase slides to the other staircase
-  if (from.kind === 'steps' && to.kind === 'steps') {
-    const xs = samplesFor([from.n, to.n])
-    return slide(xs, sample(from, xs), sample(to, xs))
-  }
-
   // Into steps (the B1 melt): the curve turns into stairs. The risers
   // sharpen early, in the first half, so the corners are crisp by halfway
   // while the curve is still on its way down.

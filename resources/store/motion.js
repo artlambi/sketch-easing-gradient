@@ -1,7 +1,7 @@
 // What the curve shows while it moves between shapes. The store holds the
 // shape the layer has; `shown` follows it: it jumps there for an edit that
 // should land at once, and moves there for the ones that should be seen
-// moving (a tab, a preset, a typed easing, the step count).
+// moving (a tab, a preset, a typed easing).
 import Vue from 'vue'
 import { isMuted } from './index'
 import { restOf, startMotion } from '../components/helpers/curve-motion'
@@ -20,8 +20,8 @@ export const shown = Vue.observable(restOf({
 // A drag or nudge follows the cursor or key: it never moves. Grabbing a
 // handle mid-motion ends the motion where it was going, so a click that
 // doesn't drag leaves the easing as picked; a drag then takes the handle to
-// the cursor.
-const jumps = ['updateXY', 'mouseDown']
+// the cursor. A new step count redraws the stairs at once.
+const jumps = ['updateXY', 'mouseDown', 'setSteps']
 
 const near = (a, b) => Math.abs(a - b) < 1e-9
 const same = (a, b) => a && b && a.kind === b.kind && a.n === b.n &&
