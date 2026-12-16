@@ -4,24 +4,25 @@
     class="c-gradientEditor"
   >
     <title-bar/>
-    <div
-      v-if="emptyMessage"
-      class="c-gradientEditor-empty"
-    >
-      {{ emptyMessage }}
-    </div>
     <!-- A Sketch panel, 247 pt wide: under the header and its tabs, the
          section title, the curve, the easing, then what every tab shares.
          Rows 8 pt apart, as in Sketch's own panels. Every tab has the
          title, so the curve doesn't move when you switch. -->
     <div
       class="c-gradientEditor-rows"
-      :class="{ 'is-inactive': emptyMessage }"
+      :class="{ 'is-empty': emptyState }"
     >
       <section-title/>
+      <!-- With nothing to edit, the curve's box stays, empty, and says why,
+           as Sketch's Prototyping panel does where its content would be -->
       <div class="c-gradientEditor-curve u-aspect--1-1">
         <easing-preview/>
         <easing-edit/>
+        <empty-state
+          v-if="emptyState"
+          :title="emptyState.title"
+          :hint="emptyState.hint"
+        />
       </div>
       <!-- On Steps, the count is all the easing field would show -->
       <slider-field
@@ -53,6 +54,7 @@ import pluginCall from 'sketch-module-web-view/client'
 import { whileMuted, tabOf } from './store'
 import { startCurveMotion } from './store/motion'
 
+import emptyState from './components/empty-state.vue'
 import sectionTitle from './components/section-title.vue'
 import selectColorSpace from './components/select-color-space.vue'
 import easingEdit from './components/easing-edit.vue'
@@ -71,6 +73,7 @@ const getParensInsides = str => str.match(/\(([^)]+)\)/)[1].split(',')
 export default {
   name: 'app',
   components: {
+    emptyState,
     sectionTitle,
     selectColorSpace,
     easingEdit,
@@ -129,11 +132,22 @@ export default {
     tab() {
       return tabOf(this.$store.state)
     },
-    emptyMessage() {
+    // In the words and case of Sketch's own empty states: a title, and a
+    // hint saying what to do
+    emptyState() {
       return {
-        none: 'Select a layer with a gradient fill',
-        multiple: 'Select a single layer',
-        noGradient: 'This layer has no gradient fill',
+        none: {
+          title: 'No Gradient Selected',
+          hint: 'Select a layer with a gradient fill to ease its colors.',
+        },
+        multiple: {
+          title: 'Multiple Layers Selected',
+          hint: 'Select a single layer to ease its gradient.',
+        },
+        noGradient: {
+          title: 'No Gradient Fill',
+          hint: 'This layer has no gradient fill.',
+        },
       }[this.$store.state.empty]
     },
   },
@@ -210,24 +224,29 @@ export default {
   position: relative;
 }
 
-/* With no gradient layer to edit: dim the controls and say why */
+/* With no gradient layer to edit: dim the controls, as the tabs in the
+   header are */
 .is-inactive {
   opacity: 0.3;
   pointer-events: none;
 }
 
-.c-gradientEditor-empty {
-  position: absolute;
-  top: 46px;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--color-label);
-  font: 600 13px -apple-system;
+/* The same for the rows, one by one, so the curve's box can say why
+   without being dimmed itself: only its tile is, its fill and edge. The
+   curve, its grid and its handles go. */
+.c-gradientEditor-rows.is-empty {
+  pointer-events: none;
+}
+
+.is-empty > :not(.c-gradientEditor-curve),
+.is-empty .c-easingEdit-grid {
+  opacity: 0.3;
+}
+
+.is-empty .c-easingPreview,
+.is-empty .c-easingEdit-grid > *,
+.is-empty .c-easingEdit > :not(.c-easingEdit-grid) {
+  display: none;
 }
 
 .c-gradientEditor-rows {
