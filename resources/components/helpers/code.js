@@ -55,6 +55,45 @@ function cssLine(shape) {
   return { angle: +degrees.toFixed(1), at: p => start + p * (end - start) }
 }
 
+// Sketch's radial gradient is an ellipse centered on its start. The
+// distance to its end, in the layer's own pixels, is one radius, along that
+// line; the other is that times aspectRatio (0 for a circle). cx and cy are
+// the center, 0 to 1; rx and ry the radii in pixels, flat or upright: when
+// the line is slanted the axis is snapped to the nearer of the two, and
+// slant says how far it was turned, in degrees, y down. angle is that turn
+// before snapping, and ratio the aspect, for the formats that can turn it.
+function radial(shape) {
+  const { from, to } = points(shape)
+  const width = (shape && shape.width) || 1
+  const height = (shape && shape.height) || 1
+  const dx = (to.x - from.x) * width
+  const dy = (to.y - from.y) * height
+  const r = Math.hypot(dx, dy)
+  const aspect = shape && shape.aspectRatio > 0 ? shape.aspectRatio : 1
+  const circle = r === 0 || Math.abs(aspect - 1) < 0.001
+  const angle = r === 0 ? 0 : (Math.atan2(dy, dx) * 180) / Math.PI || 0
+  const flat = Math.abs(dx) >= Math.abs(dy)
+  const turned = Math.abs(angle - 90 * Math.round(angle / 90)) > 0.05
+  return {
+    cx: from.x,
+    cy: from.y,
+    rx: circle || flat ? r : r * aspect,
+    ry: circle ? r : flat ? r * aspect : r,
+    circle,
+    slant: !circle && turned ? angle : 0,
+    angle,
+    ratio: circle ? 1 : aspect,
+  }
+}
+
+// The line saying a slanted ellipse isn't written turned, for the code of
+// formats that can't turn it
+function slantNote(shape, comment) {
+  const { slant } = radial(shape)
+  if (!slant) return ''
+  return `${comment} Sketch's ellipse is turned ${num(slant, 1)}°; this one isn't turned, its axis snapped to the nearer of flat or upright.\n`
+}
+
 function cssColor(color, p3) {
   if (p3) {
     const alpha = opaque(color) ? '' : ` / ${num(color[3])}`
@@ -65,14 +104,50 @@ function cssColor(color, p3) {
 
 const percent = value => `${num(value * 100, 2)}%`
 
-function css({ stops, shape }) {
+// What goes first in the CSS function, by kind. at maps a stop's position
+// to where it is written: linear moves them to CSS's line, the others write
+// them as they are.
+function cssGradient(shape) {
+  const type = shape && shape.type
+  if (type === 'Radial') {
+    const r = radial(shape)
+    const size = r.circle
+      ? `circle ${num(r.rx, 2)}px`
+      : `${num(r.rx, 2)}px ${num(r.ry, 2)}px`
+    return {
+      name: 'radial-gradient',
+      first: `${size} at ${percent(r.cx)} ${percent(r.cy)}`,
+      at: p => p,
+      note: slantNote(shape, '/*').replace(/\n$/, ' */\n'),
+    }
+  }
+  if (type === 'Angular') {
+    // conic-gradient starts at 12 o'clock; Sketch's at 3
+    return {
+      name: 'conic-gradient',
+      first: 'from 90deg at 50% 50%',
+      at: p => p,
+      note: '',
+    }
+  }
   const line = cssLine(shape)
+  return {
+    name: 'linear-gradient',
+    first: `${line.angle}deg`,
+    at: line.at,
+    note: '',
+    line,
+  }
+}
+
+function css({ stops, shape }) {
+  const gradient = cssGradient(shape)
   const p3 = shape && shape.p3
   const list = stops.map(
-    stop => `  ${cssColor(stop.color, p3)} ${percent(line.at(stop.position))}`
+    stop => `  ${cssColor(stop.color, p3)} ${percent(gradient.at(stop.position))}`
   )
-  return `${note(shape, '/*').replace(/\n$/, ' */\n')}background-image: linear-gradient(
-  ${line.angle}deg,
+  return `${gradient.note}background-image: ${gradient.name}(
+  ${gradient.first},
 ${list.join(',\n')}
 );`
 }
@@ -102,25 +177,29 @@ function srgb(color, p3) {
 // where it isn't used. As the plugin wrote it before, with the direction.
 function postcss(state) {
   const { stops, shape, colorSpace, colorStops, timingString } = state
-  const line = cssLine(shape)
+  const gradient = cssGradient(shape)
   const p3 = shape && shape.p3
   const fallback = `.forNow {
-  background-image: linear-gradient(
-    ${line.angle}deg,
+  background-image: ${gradient.name}(
+    ${gradient.first},
 ${stops
   .map(
     stop =>
       `    ${p3 ? cssColor(stop.color, true) : chroma(stop.color).css('hsl')} ${percent(
-        line.at(stop.position)
+        gradient.at(stop.position)
       )}`
   )
   .join(',\n')}
   );
 }`
-  if (colorSpacesWithoutPostcss.includes(colorSpace)) {
+  const slant = slantNote(shape, ' *').replace(/\n$/, '')
+  const without = colorSpacesWithoutPostcss.includes(colorSpace)
+    ? `the ${colorSpace} color space`
+    : gradient.name === 'conic-gradient' && 'conic-gradient'
+  if (without) {
     return `/*
- * postcss-easing-gradients doesn't support the ${colorSpace} color space,
- * so use these color stops (mixed in ${colorSpace})
+ * postcss-easing-gradients doesn't support ${without},
+ * so use these color stops (mixed in ${colorSpace})${slant ? `\n *\n${slant}` : ''}
  */
 ${fallback}`
   }
@@ -133,19 +212,22 @@ ${fallback}`
         : " * The colors are converted from Display P3 to sRGB, which hsl() is in."
     )
   }
-  const [start, end] = [line.at(0), line.at(1)]
-  if (Math.abs(start) > 0.0005 || Math.abs(end - 1) > 0.0005) {
-    notes.push(
-      ` * Sketch's gradient runs from ${percent(start)} to ${percent(end)} of CSS's line, and\n * the plugin spreads it from 0% to 100%: .forNow keeps Sketch's ends.`
-    )
+  if (gradient.line) {
+    const [start, end] = [gradient.at(0), gradient.at(1)]
+    if (Math.abs(start) > 0.0005 || Math.abs(end - 1) > 0.0005) {
+      notes.push(
+        ` * Sketch's gradient runs from ${percent(start)} to ${percent(end)} of CSS's line, and\n * the plugin spreads it from 0% to 100%: .forNow keeps Sketch's ends.`
+      )
+    }
   }
+  if (slant) notes.push(slant)
   return `/*
  * Use with postcss-easing-gradients, set to colorMode: '${colorSpace}'
  * and colorStops: ${colorStops}${notes.length ? `\n *\n${notes.join('\n *\n')}` : ''}
  */
 .future {
-  background-image: linear-gradient(
-    ${line.angle}deg,
+  background-image: ${gradient.name}(
+    ${gradient.first},
     ${chroma(ends[0].color).css('hsl')},
     ${timingString},
     ${chroma(ends[1].color).css('hsl')}
