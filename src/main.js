@@ -302,7 +302,7 @@ export function onEaseGradient() {
     const { layer, gradientFill } = found
     const { settings, stops } = JSON.parse(editAsJSON)
     if (settings) {
-      const name = layerName(layer.name, settings)
+      const name = layerName(layer.name, 'gradient', settings)
       if (name !== layer.name) layer.name = name
       // Keep Sketch's color mixing setting in step with the color space
       setInterpolation(gradientFill, settings.split(';')[1])
