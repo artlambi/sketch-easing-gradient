@@ -12,7 +12,10 @@
       class="c-gradientEditor-rows"
       :class="{ 'is-empty': emptyState }"
     >
-      <section-title/>
+      <!-- With nothing to edit, the faded rows are inert, so the keyboard
+           can't reach them either: pointer-events only stops the mouse. The
+           curve's box isn't, so its message stays readable. -->
+      <section-title :inert="inert"/>
       <!-- With nothing to edit, the curve's box stays, empty, and says why,
            as Sketch's Prototyping panel does where its content would be -->
       <div class="c-gradientEditor-curve u-aspect--1-1">
@@ -27,18 +30,23 @@
       <!-- On Steps, the count is all the easing field would show -->
       <slider-field
         v-if="tab === 'steps'"
+        :inert="inert"
         title="Steps"
         :value="Number($store.state.gradient.steps.number)"
         :min="minSteps"
         :max="maxSteps"
         @change="$store.commit('setSteps', $event)"
       />
-      <easing-field v-else/>
-      <select-color-space/>
+      <easing-field
+        v-else
+        :inert="inert"
+      />
+      <select-color-space :inert="inert"/>
       <!-- Steps set their own stops, two per step: as in the original, the
            stops slider is only on Linear and Curve -->
       <slider-field
         v-if="tab !== 'steps'"
+        :inert="inert"
         title="Color Stops"
         :value="Number($store.state.colorStops)"
         :min="3"
@@ -131,6 +139,10 @@ export default {
   computed: {
     tab() {
       return tabOf(this.$store.state)
+    },
+    // An attribute with no value, or none at all
+    inert() {
+      return this.emptyState ? '' : null
     },
     // In the words and case of Sketch's own empty states: a title, and a
     // hint saying what to do
