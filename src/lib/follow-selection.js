@@ -1,5 +1,5 @@
 import * as helpers from './helpers'
-import { findFade, findLayerBlur, layerRamps } from './ramps'
+import { findFade, findLayerBlur, layerRamps, rampParamsOf } from './ramps'
 
 const dom = require('sketch/dom') // eslint-disable-line import/no-unresolved
 
@@ -66,6 +66,15 @@ export function followSelection(browserWindow, onCheck, onTarget) {
   let shown = null
   const check = () => {
     if (browserWindow.isDestroyed()) return
+    // The next check is scheduled even if this one throws (Sketch can fail
+    // on a layer mid-change), or the editor would stop following for good
+    try {
+      poll()
+    } finally {
+      if (!browserWindow.isDestroyed()) setTimeout(check, 250)
+    }
+  }
+  const poll = () => {
     const document = dom.getSelectedDocument()
     onCheck(document)
     if (browserWindow.isDestroyed()) return
@@ -74,8 +83,9 @@ export function followSelection(browserWindow, onCheck, onTarget) {
       const loaded = layerRamps(target.layer, document)
       const params = JSON.stringify(loaded)
       if (!shown || shown.id !== target.layer.id || shown.params !== params) {
-        // The same layer with the same colors and settings, as last shown or
-        // edited: only its size or gradient direction changed
+        // The same layer with the same colors and settings in every ramp, as
+        // last shown or edited: only a ramp's shape changed (the layer's size,
+        // or where its gradient, Fade or Layer Blur starts and ends)
         const shapeOnly =
           shown &&
           shown.id === target.layer.id &&
@@ -97,16 +107,21 @@ export function followSelection(browserWindow, onCheck, onTarget) {
       shown = { reason: target.reason }
       onTarget({ reason: target.reason })
     }
-    setTimeout(check, 250)
   }
   check()
   // The editor's own edits change the layer too: record them as seen. Takes
-  // what findLayer found for the edit.
-  return function edited(layerId, found) {
-    if (shown && shown.id === layerId) {
-      const loaded = layerRamps(found.layer, found.document)
-      shown.loaded = loaded
-      shown.params = JSON.stringify(loaded)
+  // what findLayer found for the edit, and its ramp. Only that ramp is read
+  // again: a drag sends an edit per mouse move.
+  return function edited(layerId, found, ramp) {
+    if (shown && shown.id === layerId && shown.loaded) {
+      shown.loaded.ramps[ramp] = rampParamsOf(
+        found.layer,
+        ramp,
+        found.gradient,
+        found.fill,
+        found.document
+      )
+      shown.params = JSON.stringify(shown.loaded)
     }
   }
 }

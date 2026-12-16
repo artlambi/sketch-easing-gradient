@@ -322,7 +322,7 @@ export function onEaseGradient() {
       }
     }
     found.gradient.stops = stops
-    edited(layerId, found)
+    edited(layerId, found, ramp)
   })
 
   // The ramp the user last worked on, for the next layer and the next time
