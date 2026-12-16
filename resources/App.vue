@@ -46,7 +46,7 @@
 
 <script>
 import pluginCall from 'sketch-module-web-view/client'
-import { whileMuted, tabOf, loadParams } from './store'
+import { whileMuted, tabOf } from './store'
 import { startCurveMotion } from './store/motion'
 
 import sectionTitle from './components/section-title.vue'
@@ -59,7 +59,7 @@ import easingField from './components/easing-field.vue'
 import sliderField from './components/slider-field.vue'
 import titleBar from './components/title-bar.vue'
 import { minSteps, maxSteps } from './components/helpers/timing'
-import { RAMPS, rampToShow, withShape } from './components/helpers/ramps'
+import { RAMPS, withShape } from './components/helpers/ramps'
 
 export default {
   name: 'app',
@@ -91,27 +91,18 @@ export default {
     window.setLastRamp = ramp => {
       this.$store.state.lastRamp = ramp
     }
-    // The layer's ramps. A reload of the same layer keeps the tab; another
-    // layer picks one (see rampToShow).
+    // The layer's ramps (see the store's loadLayer). Committed muted, as
+    // a load, so the curve goes to the layer's shape at once.
     window.setLayer = (json, layerId) => {
-      const state = this.$store.state
-      const { ramps, blurUniform } = JSON.parse(json)
-      const layerChanged = layerId !== state.targetId
-      state.targetId = layerId
-      state.empty = null
-      state.ramps = ramps
-      state.blurUniform = !!blurUniform
-      state.ramp = rampToShow({
-        ramps,
-        blurUniform: state.blurUniform,
-        current: state.ramp,
-        lastClicked: state.lastRamp,
-        layerChanged,
-      })
-      // A ramp the layer lacks has nothing to load: the editor is dimmed
-      if (ramps[state.ramp]) {
-        whileMuted(() => this.loadParams(ramps[state.ramp]))
-      }
+      const { ramps, blurUniform, changed } = JSON.parse(json)
+      whileMuted(() =>
+        this.$store.commit('loadLayer', {
+          ramps,
+          blurUniform,
+          changed,
+          layerId,
+        })
+      )
     }
     // Only the layer's size or gradient direction changed: that's only what
     // the copy menu writes, so the editor isn't reloaded
@@ -171,9 +162,6 @@ export default {
     setColorStops(stops) {
       this.$store.state.colorStops = stops
       this.$store.commit('updateLayerName')
-    },
-    loadParams(paramsAsString) {
-      loadParams(this.$store.state, paramsAsString)
     },
   },
 }

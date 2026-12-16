@@ -5,9 +5,13 @@ import easingCoordinates from 'easing-coordinates'
 import chroma from 'chroma-js'
 import { easeMap, easeMapAdvanced } from '../components/helpers/ease-map'
 import {
+  RAMPS,
+  editorSnapshot,
   missingMessage,
   nameSettings as rampNameSettings,
-  rampParams,
+  rampToShow,
+  restoreSnapshot,
+  shapeOf,
 } from '../components/helpers/ramps'
 import {
   colorSpaces,
@@ -19,14 +23,16 @@ Vue.use(Vuex)
 const rounded = (number, precission = 2) => +number.toFixed(precission)
 
 // Loading a layer into the editor sets the same state an edit does: muted,
-// so that only your own edits are written back to the layer
+// so that only your own edits are written back to the layer. A load inside
+// another stays muted until the outer one ends.
 let muted = false
 export function whileMuted(fn) {
+  const was = muted
   muted = true
   try {
     fn()
   } finally {
-    muted = false
+    muted = was
   }
 }
 
@@ -147,11 +153,6 @@ function updateColorStops(state, settings) {
   // For the copy menu, which writes them as code
   state.stops = colorCoordinates
   state.timingString = timingString
-  // Keep the ramp's params as the editor has them, for when you come back
-  // to its tab. Loading isn't an edit: it has just read them.
-  if (!muted && state.ramps[state.ramp]) {
-    state.ramps[state.ramp] = rampParams(state)
-  }
   const sketchArray = colorCoordinates.map(obj => ({
     position: obj.position,
     color: chroma(obj.color).hex('rgba'),
@@ -309,6 +310,23 @@ export function loadParams(state, paramsAsString) {
   }
 }
 
+// Shows a ramp the layer has: as you left it, if you have been on its tab
+// since the layer was loaded and Sketch hasn't changed it since, or else as
+// the plugin last sent it. A load, not an edit.
+function showRamp(state, ramp) {
+  const snapshot = state.snapshots[ramp]
+  whileMuted(() => {
+    if (snapshot) {
+      restoreSnapshot(state, snapshot)
+      state.shape = shapeOf(state.ramps[ramp])
+      // The stops, curve and code the editor draws from its settings
+      updateLayerName(state)
+    } else {
+      loadParams(state, state.ramps[ramp])
+    }
+  })
+}
+
 export default new Vuex.Store({
   state: {
     // The layer being edited, or why there's none ('none', 'multiple')
@@ -316,8 +334,12 @@ export default new Vuex.Store({
     empty: 'none',
     // The tab being edited: 'gradient', 'fade' or 'blur'
     ramp: 'gradient',
-    // The layer's ramps, each null or its params as the plugin sends them
+    // The layer's ramps, each null or its params as the plugin last sent
+    // them
     ramps: { gradient: null, fade: null, blur: null },
+    // Each ramp's editor as you left its tab (see editorSnapshot), or null
+    // for one you haven't left since it was loaded
+    snapshots: { gradient: null, fade: null, blur: null },
     // Whether the layer has a Layer Blur that isn't progressive
     blurUniform: false,
     // The tab last clicked in this Sketch session
@@ -366,13 +388,51 @@ export default new Vuex.Store({
     setRamp(state, ramp) {
       // Edits held back were made for the old ramp: send them first
       flushDeferred()
-      // Already there: reloading would undo what's on screen
-      if (ramp === state.ramp) return
-      state.ramp = ramp
       state.lastRamp = ramp
       pluginCall('rememberRamp', ramp)
+      // Already there: reloading would undo what's on screen
+      if (ramp === state.ramp) return
+      // Keep the tab you leave as it is, to come back to. A ramp the layer
+      // lacks has nothing on screen to keep.
+      if (!missingMessage(state.ramp, state.ramps, state.blurUniform)) {
+        state.snapshots[state.ramp] = Object.freeze(editorSnapshot(state))
+      }
+      state.ramp = ramp
       if (!missingMessage(ramp, state.ramps, state.blurUniform)) {
-        whileMuted(() => loadParams(state, state.ramps[ramp]))
+        showRamp(state, ramp)
+      }
+    },
+    // The layer's ramps, from the plugin: { ramps, blurUniform, changed,
+    // layerId }. changed lists the ramps Sketch changed since the plugin
+    // last sent them; the editor's own edits aren't changes. Another layer
+    // picks a tab (see rampToShow) and loads it. The same layer keeps the
+    // tab and what's on screen, unless Sketch changed that ramp: a typed
+    // preset or the Curve tab's memory would be lost to a reload. A tab
+    // you left whose ramp Sketch changed loads Sketch's when you come back.
+    loadLayer(state, { ramps, blurUniform, changed, layerId }) {
+      const layerChanged = layerId !== state.targetId
+      const stale = layerChanged || !changed ? RAMPS : changed
+      state.targetId = layerId
+      state.empty = null
+      state.ramps = ramps
+      state.blurUniform = !!blurUniform
+      stale.forEach(ramp => {
+        state.snapshots[ramp] = null
+      })
+      state.ramp = rampToShow({
+        ramps,
+        blurUniform: state.blurUniform,
+        current: state.ramp,
+        lastClicked: state.lastRamp,
+        layerChanged,
+      })
+      // A ramp the layer lacks has nothing to load: the editor is dimmed
+      if (!ramps[state.ramp]) return
+      if (stale.includes(state.ramp)) {
+        whileMuted(() => loadParams(state, ramps[state.ramp]))
+      } else {
+        // Sketch changed another ramp, and maybe this one's shape with it
+        state.shape = shapeOf(ramps[state.ramp])
       }
     },
     mouseDown(state, element) {

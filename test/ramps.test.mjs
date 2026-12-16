@@ -5,7 +5,9 @@ import {
   rampToShow,
   missingMessage,
   nameSettings,
-  rampParams,
+  editorSnapshot,
+  restoreSnapshot,
+  shapeOf,
   withShape,
   fadeGradient,
   blurSegments,
@@ -173,48 +175,66 @@ test('nameSettings gives null for an unknown easing', () => {
   assert.equal(nameSettings({ ramp: 'gradient', timingFunction: 'x' }), null)
 })
 
-test('rampParams turns loaded params back into the same string', () => {
-  const array = [
-    '#ff0000ff',
-    'cubic-bezier(0.1, 0.2, 0.3, 0.4)',
-    '#0000ff00',
-    'lrgb',
-    20,
-    { x: 1 },
-  ]
-  const [
-    startColor,
-    timingString,
-    stopColor,
-    colorSpace,
-    colorStops,
-    shape,
-  ] = array
-  const json = JSON.stringify(array)
-  assert.equal(
-    rampParams({
-      startColor,
-      timingString,
-      stopColor,
-      colorSpace,
-      colorStops,
-      shape,
-    }),
-    json
-  )
+const editor = () => ({
+  startColor: '#ff0000ff',
+  stopColor: '#0000ffff',
+  timingFunction: 'ease-in',
+  timingFunctionAdvanced: 'sine',
+  curveMemory: null,
+  colorSpace: 'oklch',
+  colorStops: 9,
+  shape: { w: 1 },
+  gradient: {
+    ease1: { x: 0.12, y: 0 },
+    ease2: { x: 0.39, y: 0 },
+    steps: { number: 6, skip: 'skip-none' },
+  },
 })
 
-test('rampParams writes a missing shape as null', () => {
-  const out = JSON.parse(
-    rampParams({
-      startColor: 'a',
-      timingString: 'linear',
-      stopColor: 'b',
-      colorSpace: 'rgb',
-      colorStops: 3,
-    })
-  )
-  assert.equal(out[5], null)
+test('editorSnapshot keeps the easing as picked, not as saved', () => {
+  const snapshot = editorSnapshot(editor())
+  assert.equal(snapshot.timingFunction, 'ease-in')
+  assert.equal(snapshot.timingFunctionAdvanced, 'sine')
+  assert.equal(snapshot.colorStops, 9)
+  assert.deepEqual(snapshot.gradient, editor().gradient)
+  assert.equal('shape' in snapshot, false)
+})
+
+test('editorSnapshot is a copy: later edits leave it alone', () => {
+  const state = editor()
+  state.curveMemory = { timingFunction: 'ease', params: { x1: 0.25 } }
+  const snapshot = editorSnapshot(state)
+  state.gradient.ease1.x = 0.9
+  state.curveMemory.params.x1 = 0.5
+  assert.equal(snapshot.gradient.ease1.x, 0.12)
+  assert.equal(snapshot.curveMemory.params.x1, 0.25)
+})
+
+test('restoreSnapshot puts the editor back as it was', () => {
+  const snapshot = editorSnapshot({
+    ...editor(),
+    timingFunction: 'linear',
+    timingFunctionAdvanced: '',
+    curveMemory: { timingFunction: 'cubic-bezier', params: { x1: 0.3 } },
+  })
+  const state = editor()
+  const { ease1 } = state.gradient
+  restoreSnapshot(state, snapshot)
+  assert.equal(state.timingFunction, 'linear')
+  assert.equal(state.timingFunctionAdvanced, '')
+  assert.deepEqual(state.curveMemory, snapshot.curveMemory)
+  assert.notEqual(state.curveMemory, snapshot.curveMemory)
+  // The same handle objects, with the snapshot's numbers
+  assert.equal(state.gradient.ease1, ease1)
+  assert.deepEqual(state.gradient, snapshot.gradient)
+})
+
+test('shapeOf reads the shape from params, or null', () => {
+  assert.deepEqual(shapeOf(JSON.stringify([...P.slice(0, 5), { w: 2 }])), {
+    w: 2,
+  })
+  assert.equal(shapeOf(JSON.stringify(P)), null)
+  assert.equal(shapeOf(null), null)
 })
 
 test('withShape swaps the shape and leaves null params alone', () => {
