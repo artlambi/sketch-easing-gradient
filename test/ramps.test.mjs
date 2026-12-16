@@ -1,0 +1,170 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {
+  RAMPS,
+  rampToShow,
+  missingMessage,
+  nameSettings,
+} from '../resources/components/helpers/ramps.js'
+
+const P = ['#000000ff', 'linear', '#00000000', 'rgb', 15, null]
+const all = { gradient: P, fade: P, blur: P }
+const none = { gradient: null, fade: null, blur: null }
+
+test('RAMPS lists the tabs in order', () => {
+  assert.deepEqual(RAMPS, ['gradient', 'fade', 'blur'])
+})
+
+test('rampToShow keeps the current ramp on a reload of the same layer', () => {
+  assert.equal(
+    rampToShow({
+      ramps: { gradient: P, fade: null, blur: null },
+      current: 'fade',
+      lastClicked: 'fade',
+      layerChanged: false,
+    }),
+    'fade'
+  )
+})
+
+test('rampToShow picks the last clicked ramp on a new layer if it has it', () => {
+  assert.equal(
+    rampToShow({
+      ramps: all,
+      current: 'gradient',
+      lastClicked: 'blur',
+      layerChanged: true,
+    }),
+    'blur'
+  )
+})
+
+test('rampToShow otherwise picks the first ramp the layer has', () => {
+  assert.equal(
+    rampToShow({
+      ramps: { gradient: null, fade: P, blur: P },
+      current: 'gradient',
+      lastClicked: 'gradient',
+      layerChanged: true,
+    }),
+    'fade'
+  )
+})
+
+test('rampToShow counts a uniform blur as having Blur', () => {
+  assert.equal(
+    rampToShow({
+      ramps: none,
+      blurUniform: true,
+      current: 'gradient',
+      lastClicked: 'fade',
+      layerChanged: true,
+    }),
+    'blur'
+  )
+})
+
+test('rampToShow falls back to Gradient when the layer has none', () => {
+  assert.equal(
+    rampToShow({
+      ramps: none,
+      current: 'blur',
+      lastClicked: 'blur',
+      layerChanged: true,
+    }),
+    'gradient'
+  )
+})
+
+test('missingMessage says what the layer lacks', () => {
+  assert.equal(
+    missingMessage('gradient', { gradient: null }, false),
+    'This layer has no gradient fill'
+  )
+  assert.equal(
+    missingMessage('fade', { fade: null }, false),
+    'This layer has no Fade'
+  )
+  assert.equal(
+    missingMessage('blur', { blur: null }, false),
+    'This layer has no Layer Blur'
+  )
+  assert.equal(
+    missingMessage('blur', { blur: null }, true),
+    'This Layer Blur is uniform'
+  )
+})
+
+test('missingMessage is null when the layer has the ramp', () => {
+  assert.equal(missingMessage('fade', { fade: P }, false), null)
+})
+
+test('nameSettings keeps the color space for a gradient', () => {
+  assert.equal(
+    nameSettings({
+      ramp: 'gradient',
+      timingFunction: 'ease-in',
+      colorSpace: 'lrgb',
+      colorStops: 15,
+    }),
+    'ease-in;lrgb;15'
+  )
+})
+
+test('nameSettings drops the color space for Fade and Blur', () => {
+  assert.equal(
+    nameSettings({
+      ramp: 'fade',
+      timingFunction: 'ease-in',
+      colorSpace: 'rgb',
+      colorStops: 15,
+    }),
+    'ease-in;15'
+  )
+  assert.equal(
+    nameSettings({
+      ramp: 'blur',
+      timingFunction: 'cubic-bezier',
+      xyxy: '0.42, 0, 1, 1',
+      colorStops: 9,
+    }),
+    'cubic-bezier(0.42, 0, 1, 1);9'
+  )
+})
+
+test('nameSettings writes an advanced ease as its cubic-bezier', () => {
+  assert.equal(
+    nameSettings({
+      ramp: 'fade',
+      timingFunction: 'ease-in',
+      timingFunctionAdvanced: 'cubic',
+      xyxy: '0.55, 0.06, 0.68, 0.19',
+      colorStops: 15,
+    }),
+    'cubic-bezier(0.55, 0.06, 0.68, 0.19);15'
+  )
+})
+
+test('nameSettings writes steps without stops count', () => {
+  assert.equal(
+    nameSettings({
+      ramp: 'fade',
+      timingFunction: 'steps',
+      steps: { number: 5, skip: 'skip-none' },
+    }),
+    'steps(5, skip-none)'
+  )
+  assert.equal(
+    nameSettings({
+      ramp: 'gradient',
+      timingFunction: 'steps',
+      steps: { number: 5, skip: 'skip-none' },
+      colorSpace: 'hsl',
+    }),
+    'steps(5, skip-none);hsl'
+  )
+})
+
+test('nameSettings gives null for an unknown easing', () => {
+  assert.equal(nameSettings({ ramp: 'gradient', timingFunction: 'x' }), null)
+})
