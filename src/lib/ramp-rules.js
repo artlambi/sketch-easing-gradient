@@ -14,13 +14,15 @@ export function blurRamp(blur) {
   return blur && blur.progressive === true ? blur.gradient || null : null
 }
 
-// One ramp read with read(), or null if Sketch fails to read it (as it can
-// on a layer mid-change), so the layer's other ramps still load
-export function readRamp(read) {
+// One ramp read with read(), or fallback if Sketch fails to read it (as it
+// can on a layer mid-change), so the layer's other ramps still load. The
+// poll passes what it read last time, so a failed read isn't taken for the
+// ramp being removed.
+export function readRamp(read, fallback = null) {
   try {
     return read()
   } catch (error) {
-    return null
+    return fallback
   }
 }
 

@@ -32,28 +32,32 @@ export function rampParamsOf(layer, ramp, gradient, fill, document) {
 // What the page loads a layer with: each ramp's params, or null when the
 // layer has none. A Layer Blur that's the same everywhere has no ramp to edit,
 // so it's null with blurUniform set, for the page to say so. Each ramp is
-// read on its own: one Sketch fails to read is null, and the others load.
-export function layerRamps(layer, document) {
-  const fill = readRamp(() => helpers.getGradientFillMaybe(layer))
-  const fade = readRamp(() => findFade(layer))
-  const blur = readRamp(() => findLayerBlur(layer))
-  const blurGradient = readRamp(() => blurRamp(blur))
+// read on its own, so one Sketch fails to read doesn't stop the others. That
+// one keeps its value from previous, the last load of the same layer: a
+// failed read isn't the ramp removed. With no previous, it's null.
+export function layerRamps(layer, document, previous) {
+  const before = (previous && previous.ramps) || {}
+  let blurUniform = previous ? !!previous.blurUniform : false
+  const params = (ramp, gradient, fill) =>
+    gradient ? rampParamsOf(layer, ramp, gradient, fill, document) : null
   return {
     ramps: {
-      gradient: fill
-        ? readRamp(() =>
-            rampParamsOf(layer, 'gradient', fill.gradient, fill, document)
-          )
-        : null,
-      fade: fade
-        ? readRamp(() => rampParamsOf(layer, 'fade', fade, undefined, document))
-        : null,
-      blur: blurGradient
-        ? readRamp(() =>
-            rampParamsOf(layer, 'blur', blurGradient, undefined, document)
-          )
-        : null,
+      gradient: readRamp(() => {
+        const fill = helpers.getGradientFillMaybe(layer)
+        return params('gradient', fill && fill.gradient, fill)
+      }, before.gradient || null),
+      fade: readRamp(
+        () => params('fade', findFade(layer)),
+        before.fade || null
+      ),
+      blur: readRamp(() => {
+        const blur = findLayerBlur(layer)
+        const gradient = blurRamp(blur)
+        blurUniform = !!blur && !gradient
+        return params('blur', gradient)
+      }, before.blur || null),
     },
-    blurUniform: !!blur && !blurGradient,
+    // After the ramps, so it's the one the blur's read set
+    blurUniform,
   }
 }

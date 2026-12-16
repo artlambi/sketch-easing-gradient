@@ -1,6 +1,6 @@
 import * as helpers from './helpers'
 import { findFade, findLayerBlur, layerRamps, rampParamsOf } from './ramps'
-import { RAMPS, blurRamp, changedRamps } from './ramp-rules'
+import { RAMPS, blurRamp, changedRamps, readRamp } from './ramp-rules'
 
 const dom = require('sketch/dom') // eslint-disable-line import/no-unresolved
 
@@ -69,18 +69,27 @@ export function followSelection(browserWindow, onCheck, onTarget) {
     if (browserWindow.isDestroyed()) return
     const target = findTarget(document)
     if (target.layer) {
-      const loaded = layerRamps(target.layer, document)
+      const same = !!shown && shown.id === target.layer.id
+      const loaded = layerRamps(
+        target.layer,
+        document,
+        same ? shown.loaded : undefined
+      )
       const params = JSON.stringify(loaded)
       if (!shown || shown.id !== target.layer.id || shown.params !== params) {
         // The ramps Sketch changed since they were last shown or edited.
         // None means the same layer with the same colors and settings in
         // every ramp: only a ramp's shape changed (the layer's size, or where
         // its gradient, Fade or Layer Blur starts and ends).
+        // A ramp the editor edited but couldn't read again (see edited)
+        // shows what the editor wrote: it isn't Sketch's change.
         const changed =
-          shown && shown.id === target.layer.id && shown.loaded !== undefined
-            ? changedRamps(shown.loaded, loaded)
+          same && shown.loaded !== undefined
+            ? changedRamps(shown.loaded, loaded).filter(
+                ramp => !shown.unread.includes(ramp)
+              )
             : RAMPS
-        shown = { id: target.layer.id, params, loaded }
+        shown = { id: target.layer.id, params, loaded, unread: [] }
         if (changed.length === 0) {
           onTarget({ id: target.layer.id, shapes: shapesOf(loaded.ramps) })
         } else {
@@ -102,16 +111,28 @@ export function followSelection(browserWindow, onCheck, onTarget) {
   check()
   // The editor's own edits change the layer too: record them as seen. Takes
   // what findLayer found for the edit, and its ramp. Only that ramp is read
-  // again: a drag sends an edit per mouse move.
+  // again: a drag sends an edit per mouse move. If Sketch fails to read it,
+  // the next poll's read of it is taken as seen instead, so the edit isn't
+  // reloaded over what's on screen.
   return function edited(layerId, found, ramp) {
     if (shown && shown.id === layerId && shown.loaded) {
-      shown.loaded.ramps[ramp] = rampParamsOf(
-        found.layer,
-        ramp,
-        found.gradient,
-        found.fill,
-        found.document
+      const params = readRamp(
+        () =>
+          rampParamsOf(
+            found.layer,
+            ramp,
+            found.gradient,
+            found.fill,
+            found.document
+          ),
+        undefined
       )
+      if (params === undefined) {
+        if (!shown.unread.includes(ramp)) shown.unread.push(ramp)
+        return
+      }
+      shown.loaded.ramps[ramp] = params
+      shown.unread = shown.unread.filter(other => other !== ramp)
       shown.params = JSON.stringify(shown.loaded)
     }
   }

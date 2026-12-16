@@ -30,6 +30,13 @@ test('readRamp gives null for a ramp Sketch fails to read', () => {
     }),
     null
   )
+  // The poll passes the ramp's last value, so a failed read keeps it
+  assert.equal(
+    readRamp(() => {
+      throw new Error('mid-change')
+    }, 'last params'),
+    'last params'
+  )
 })
 
 const params = (start, shape = null) =>

@@ -94,7 +94,8 @@ yarn install
 That builds the plugin with source maps and links it into Sketch.
 `npm run watch` rebuilds as you edit, also with source maps; `npm run build`
 builds once, minified and without them, as a release ships; and
-`npm run lint` checks the code.
+`npm run lint` checks the code. `npm test` runs the tests, on Node 22.15 or
+later.
 
 ## Credits
 

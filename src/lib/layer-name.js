@@ -6,14 +6,20 @@
 //   - the Fade's, as fade:easing;stops, such as "fade:ease-in;15"
 //   - the Layer Blur's, as blur:easing;stops, such as "blur:ease-out;15"
 // A layer can have any of them, for instance "Sky ease-in;oklch;15 blur:linear;9".
-// Names from earlier versions put a rainbow before the gradient's: those
-// still read, and lose the rainbow the next time the plugin writes the name.
+// Names from earlier versions put a rainbow before the gradient's, as the
+// last thing in the name: those still read, and lose the rainbow the next
+// time the plugin writes the name. A rainbow anywhere else is the layer's
+// own name, and stays.
 const LEGACY_MARK = '🌈'
 
 const easing =
   '(?:linear|ease(?:-in-out|-in|-out)?|cubic-bezier\\([^)]*\\)|steps\\([^)]*\\))'
 const gradientGroup = `${easing}\\s*;\\s*[a-z]+(?:\\s*;\\s*\\d+)?`
 const rampGroup = `${easing}(?:\\s*;\\s*\\d+)?`
+
+// An earlier version's settings: the rainbow, then the gradient's group, at
+// the end of the name
+const legacyAtEnd = new RegExp(`${LEGACY_MARK}\\s*(${gradientGroup})\\s*$`)
 
 // Each group is optional, but together they have to run to the end of the name
 // and start the name or follow a space. Anything out of order stays in the base.
@@ -24,11 +30,11 @@ const groupsAtEnd = new RegExp(
 // The name without its settings, and each group without its prefix, or null
 // when the name has none
 export function parseLayerName(name) {
-  const mark = name.indexOf(LEGACY_MARK)
-  if (mark !== -1) {
+  const legacy = name.match(legacyAtEnd)
+  if (legacy) {
     return {
-      base: name.slice(0, mark).trim(),
-      gradient: name.slice(mark + LEGACY_MARK.length).trim(),
+      base: name.slice(0, legacy.index).trim(),
+      gradient: legacy[1],
       fade: null,
       blur: null,
     }
