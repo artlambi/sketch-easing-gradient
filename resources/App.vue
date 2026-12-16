@@ -1,27 +1,18 @@
 <template>
-  <div
-    id="vue"
-    class="c-gradientEditor"
-  >
-    <title-bar/>
-    <div
-      v-if="emptyMessage"
-      class="c-gradientEditor-empty"
-    >
+  <div id="vue" class="c-gradientEditor">
+    <title-bar />
+    <div v-if="emptyMessage" class="c-gradientEditor-empty">
       {{ emptyMessage }}
     </div>
     <!-- A Sketch panel, 247 pt wide: under the header and its tabs, the
          section title, the curve, the easing, then what every tab shares.
          Rows 8 pt apart, as in Sketch's own panels. Every tab has the
          title, so the curve doesn't move when you switch. -->
-    <div
-      class="c-gradientEditor-rows"
-      :class="{ 'is-inactive': emptyMessage }"
-    >
-      <section-title/>
+    <div class="c-gradientEditor-rows" :class="{ 'is-inactive': emptyMessage }">
+      <section-title />
       <div class="c-gradientEditor-curve u-aspect--1-1">
-        <easing-preview/>
-        <easing-edit/>
+        <easing-preview />
+        <easing-edit />
       </div>
       <!-- On Steps, the count is all the easing field would show -->
       <slider-field
@@ -32,8 +23,8 @@
         :max="maxSteps"
         @change="$store.commit('setSteps', $event)"
       />
-      <easing-field v-else/>
-      <select-color-space/>
+      <easing-field v-else />
+      <select-color-space />
       <!-- Steps set their own stops, two per step: as in the original, the
            stops slider is only on Linear and Curve -->
       <slider-field
@@ -50,7 +41,7 @@
 
 <script>
 import pluginCall from 'sketch-module-web-view/client'
-import { whileMuted, tabOf } from './store'
+import { whileMuted, tabOf, loadParams } from './store'
 import { startCurveMotion } from './store/motion'
 
 import sectionTitle from './components/section-title.vue'
@@ -61,12 +52,7 @@ import easingField from './components/easing-field.vue'
 import sliderField from './components/slider-field.vue'
 import titleBar from './components/title-bar.vue'
 import { minSteps, maxSteps } from './components/helpers/timing'
-import {
-  colorSpaces,
-  defaultColorSpace,
-} from './components/helpers/color-spaces'
-
-const getParensInsides = str => str.match(/\(([^)]+)\)/)[1].split(',')
+import { rampToShow } from './components/helpers/ramps'
 
 export default {
   name: 'app',
@@ -85,21 +71,43 @@ export default {
   created() {
     // The curve moves to the shape the store has
     startCurveMotion(this.$store)
-    // The plugin shows the selected gradient layer with setGradientParams,
-    // or says why there's none with showEmpty
+    // The plugin shows the selected layer with setLayer, or says why
+    // there's none with showEmpty
     window.showEmpty = reason => {
       this.$store.state.targetId = null
       this.$store.state.empty = reason
     }
+    // The tab last clicked in this Sketch session, sent before the first
+    // setLayer
+    window.setLastRamp = ramp => {
+      this.$store.state.lastRamp = ramp
+    }
+    // The layer's ramps. A reload of the same layer keeps the tab; another
+    // layer picks one (see rampToShow).
+    window.setLayer = (json, layerId) => {
+      const state = this.$store.state
+      const { ramps, blurUniform } = JSON.parse(json)
+      const layerChanged = layerId !== state.targetId
+      state.targetId = layerId
+      state.empty = null
+      state.ramps = ramps
+      state.blurUniform = !!blurUniform
+      state.ramp = rampToShow({
+        ramps,
+        blurUniform: state.blurUniform,
+        current: state.ramp,
+        lastClicked: state.lastRamp,
+        layerChanged,
+      })
+      // A ramp the layer lacks has nothing to load: the editor is dimmed
+      if (ramps[state.ramp]) {
+        whileMuted(() => this.loadParams(ramps[state.ramp]))
+      }
+    }
     // Only the layer's size or gradient direction changed: that's only what
     // the copy menu writes, so the editor isn't reloaded
-    window.setGradientShape = shape => {
-      this.$store.state.shape = shape
-    }
-    window.setGradientParams = (paramsAsString, layerId) => {
-      this.$store.state.targetId = layerId
-      this.$store.state.empty = null
-      whileMuted(() => this.loadParams(paramsAsString))
+    window.setRampShapes = shapes => {
+      this.$store.state.shape = shapes[this.$store.state.ramp] || null
     }
     // The plugin says when the panel stops or starts being the active
     // window. As in Sketch's panels, every accent turns grey while it isn't,
@@ -130,11 +138,12 @@ export default {
       return tabOf(this.$store.state)
     },
     emptyMessage() {
-      return {
-        none: 'Select a layer with a gradient fill',
-        multiple: 'Select a single layer',
-        noGradient: 'This layer has no gradient fill',
-      }[this.$store.state.empty]
+      return (
+        {
+          none: 'Select a layer with a gradient fill',
+          multiple: 'Select a single layer',
+        }[this.$store.state.empty] || this.$store.getters.missing
+      )
     },
   },
   methods: {
@@ -150,52 +159,7 @@ export default {
       this.$store.commit('updateLayerName')
     },
     loadParams(paramsAsString) {
-      const [
-        startColor,
-        timingFunction,
-        stopColor,
-        colorSpace,
-        colorStops,
-        shape,
-      ] = JSON.parse(paramsAsString)
-      this.$store.state.shape = shape || null
-      this.$store.state.startColor = startColor
-      this.$store.state.stopColor = stopColor
-      if (colorSpaces.includes(colorSpace)) {
-        this.$store.state.colorSpace = colorSpace
-      } else {
-        this.$store.state.colorSpace = defaultColorSpace
-        pluginCall(
-          'showMessage',
-          `⚠️ Unknown color space "${colorSpace}". Using ${defaultColorSpace}.`
-        )
-      }
-      this.$store.state.colorStops = colorStops
-      // A new layer: the Curve tab starts from its own curve
-      this.$store.state.curveMemory = null
-
-      if (timingFunction.includes('cubic-bezier')) {
-        const bezierParams = getParensInsides(timingFunction)
-        this.$store.commit('setTiming', {
-          timingFunction: 'cubic-bezier',
-          params:
-            bezierParams.length === 4
-              ? {
-                  x1: parseFloat(bezierParams[0]),
-                  y1: parseFloat(bezierParams[1]),
-                  x2: parseFloat(bezierParams[2]),
-                  y2: parseFloat(bezierParams[3]),
-                }
-              : undefined,
-        })
-      } else if (timingFunction.includes('steps')) {
-        this.$store.commit('setTiming', {
-          timingFunction: 'steps',
-          steps: parseInt(getParensInsides(timingFunction)[0], 10),
-        })
-      } else {
-        this.$store.commit('setTiming', { timingFunction })
-      }
+      loadParams(this.$store.state, paramsAsString)
     },
   },
 }

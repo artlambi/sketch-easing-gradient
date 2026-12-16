@@ -4,6 +4,14 @@ import pluginCall from 'sketch-module-web-view/client'
 import easingCoordinates from 'easing-coordinates'
 import chroma from 'chroma-js'
 import { easeMap, easeMapAdvanced } from '../components/helpers/ease-map'
+import {
+  missingMessage,
+  nameSettings as rampNameSettings,
+} from '../components/helpers/ramps'
+import {
+  colorSpaces,
+  defaultColorSpace,
+} from '../components/helpers/color-spaces'
 
 Vue.use(Vuex)
 
@@ -60,6 +68,8 @@ export function whileDeferred(delay, fn) {
 // Send an edit to the plugin, tagged with the layer it was made for
 function send(state, action, value) {
   if (muted || !state.targetId) return
+  // A ramp the layer lacks has nothing to write to
+  if (missingMessage(state.ramp, state.ramps, state.blurUniform)) return
   const args = [action, value, state.targetId]
   if (deferring) {
     deferring.push(args)
@@ -142,30 +152,26 @@ function updateColorStops(state, settings) {
   }))
   // One message for both: the plugin handles each before the page goes on,
   // and each costs it a lookup of the layer
-  send(state, 'updateLayer', JSON.stringify({ settings, stops: sketchArray }))
+  // The ramp goes in the body when the edit is queued, so an edit held back
+  // by whileDeferred still lands on the ramp it was made for
+  send(
+    state,
+    'updateLayer',
+    JSON.stringify({ ramp: state.ramp, settings, stops: sketchArray })
+  )
 }
 
-// The settings the layer's name keeps, as easing;color space;stops
+// The settings the layer's name keeps for the ramp being edited
 function nameSettings(state) {
-  if (
-    state.timingFunction.includes('cubic-bezier') ||
-    (state.timingFunction.includes('ease-') && state.timingFunctionAdvanced)
-  ) {
-    const bezierFunc = `cubic-bezier(${xyxyString(state)})`
-    return `${bezierFunc};${state.colorSpace};${state.colorStops}`
-  }
-  if (
-    state.timingFunction.includes('ease') ||
-    state.timingFunction.includes('linear')
-  ) {
-    return `${state.timingFunction};${state.colorSpace};${state.colorStops}`
-  }
-  if (state.timingFunction.includes('steps')) {
-    return `${state.timingFunction}(${state.gradient.steps.number}, ${
-      state.gradient.steps.skip
-    });${state.colorSpace}`
-  }
-  return null
+  return rampNameSettings({
+    ramp: state.ramp,
+    timingFunction: state.timingFunction,
+    timingFunctionAdvanced: state.timingFunctionAdvanced,
+    xyxy: xyxyString(state),
+    colorSpace: state.colorSpace,
+    colorStops: state.colorStops,
+    steps: state.gradient.steps,
+  })
 }
 
 function updateLayerName(state) {
@@ -244,12 +250,72 @@ function updateTimingFunction(state) {
   updateLayerName(state)
 }
 
+const getParensInsides = str => str.match(/\(([^)]+)\)/)[1].split(',')
+
+// Puts a ramp's params, as the plugin sends them, into the editor. Call it
+// inside whileMuted: it is a load, not an edit.
+export function loadParams(state, paramsAsString) {
+  const [
+    startColor,
+    timingFunction,
+    stopColor,
+    colorSpace,
+    colorStops,
+    shape,
+  ] = JSON.parse(paramsAsString)
+  state.shape = shape || null
+  state.startColor = startColor
+  state.stopColor = stopColor
+  if (colorSpaces.includes(colorSpace)) {
+    state.colorSpace = colorSpace
+  } else {
+    state.colorSpace = defaultColorSpace
+    pluginCall(
+      'showMessage',
+      `⚠️ Unknown color space "${colorSpace}". Using ${defaultColorSpace}.`
+    )
+  }
+  state.colorStops = colorStops
+  // A new layer or ramp: the Curve tab starts from its own curve
+  state.curveMemory = null
+
+  if (timingFunction.includes('cubic-bezier')) {
+    const bezierParams = getParensInsides(timingFunction)
+    setTiming(state, {
+      timingFunction: 'cubic-bezier',
+      params:
+        bezierParams.length === 4
+          ? {
+              x1: parseFloat(bezierParams[0]),
+              y1: parseFloat(bezierParams[1]),
+              x2: parseFloat(bezierParams[2]),
+              y2: parseFloat(bezierParams[3]),
+            }
+          : undefined,
+    })
+  } else if (timingFunction.includes('steps')) {
+    setTiming(state, {
+      timingFunction: 'steps',
+      steps: parseInt(getParensInsides(timingFunction)[0], 10),
+    })
+  } else {
+    setTiming(state, { timingFunction })
+  }
+}
+
 export default new Vuex.Store({
   state: {
-    // The layer being edited, or why there's none ('none', 'multiple',
-    // 'noGradient')
+    // The layer being edited, or why there's none ('none', 'multiple')
     targetId: null,
     empty: 'none',
+    // The tab being edited: 'gradient', 'fade' or 'blur'
+    ramp: 'gradient',
+    // The layer's ramps, each null or its params as the plugin sends them
+    ramps: { gradient: null, fade: null, blur: null },
+    // Whether the layer has a Layer Blur that isn't progressive
+    blurUniform: false,
+    // The tab last clicked in this Sketch session
+    lastRamp: 'gradient',
     startColor: '',
     stopColor: '',
     timingFunction: '',
@@ -282,7 +348,25 @@ export default new Vuex.Store({
       },
     },
   },
+  getters: {
+    // Why the tab has nothing to edit, or null when it has something
+    missing: state =>
+      state.empty
+        ? null
+        : missingMessage(state.ramp, state.ramps, state.blurUniform),
+  },
   mutations: {
+    // A click on a tab
+    setRamp(state, ramp) {
+      // Edits held back were made for the old ramp: send them first
+      flushDeferred()
+      state.ramp = ramp
+      state.lastRamp = ramp
+      pluginCall('rememberRamp', ramp)
+      if (!missingMessage(ramp, state.ramps, state.blurUniform)) {
+        whileMuted(() => loadParams(state, state.ramps[ramp]))
+      }
+    },
     mouseDown(state, element) {
       state.mouseElement = element
     },
