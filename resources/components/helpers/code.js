@@ -452,7 +452,10 @@ function composeRadial(shape, colors, positions) {
     `    val center = Offset(size.width * ${num(r.cx)}f, size.height * ${num(r.cy)}f)`,
   ]
   let radius
-  if (flat) {
+  if (flat && upright) {
+    // No distance: Android's RadialGradient refuses a radius of 0
+    radius = '0.01f'
+  } else if (flat) {
     radius = `size.width * ${num(Math.abs(dx))}f`
   } else if (upright) {
     radius = `size.height * ${num(Math.abs(dy))}f`
@@ -460,18 +463,18 @@ function composeRadial(shape, colors, positions) {
     lines.push(`    val dx = ${num(dx)}f`, `    val dy = ${num(dy)}f`)
     radius = 'hypot(size.width * dx, size.height * dy)'
   }
+  // An ellipse looks the same turned half a circle, so flat is no turn and
+  // upright is one angle
   const rotation = flat
-    ? dx < 0 && '180f'
+    ? ''
     : upright
-    ? dy > 0
-      ? '90f'
-      : '-90f'
+    ? '90f'
     : 'Math.toDegrees(atan2(size.height * dy, size.width * dx).toDouble()).toFloat()'
   const matrix = r.circle
     ? ''
     : `.apply {
       setLocalMatrix(android.graphics.Matrix().apply {
-        setScale(1f, ${num(r.ratio)}f, center.x, center.y)${
+        setScale(1f, ${num(Math.max(r.ratio, 0.001))}f, center.x, center.y)${
           rotation ? `\n        postRotate(${rotation}, center.x, center.y)` : ''
         }
       })
