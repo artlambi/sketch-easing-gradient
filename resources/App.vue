@@ -5,11 +5,13 @@
       {{ emptyMessage }}
     </div>
     <!-- A Sketch panel, 247 pt wide: under the header and its tabs, the
-         section title, the curve, the easing, then what every tab shares.
-         Rows 8 pt apart, as in Sketch's own panels. Every tab has the
-         title, so the curve doesn't move when you switch. -->
+         section title, the easing tabs, the curve, the easing, then what
+         every tab shares. Rows 8 pt apart, as in Sketch's own panels. Every
+         tab has the title and the easing tabs, so the curve doesn't move
+         when you switch. -->
     <div class="c-gradientEditor-rows" :class="{ 'is-inactive': emptyMessage }">
       <section-title />
+      <easing-tabs />
       <div class="c-gradientEditor-curve u-aspect--1-1">
         <easing-preview />
         <easing-edit />
@@ -48,6 +50,7 @@ import sectionTitle from './components/section-title.vue'
 import selectColorSpace from './components/select-color-space.vue'
 import easingEdit from './components/easing-edit.vue'
 import easingPreview from './components/easing-preview.vue'
+import easingTabs from './components/easing-tabs.vue'
 import easingField from './components/easing-field.vue'
 import sliderField from './components/slider-field.vue'
 import titleBar from './components/title-bar.vue'
@@ -61,6 +64,7 @@ export default {
     selectColorSpace,
     easingEdit,
     easingPreview,
+    easingTabs,
     easingField,
     sliderField,
     titleBar,
@@ -203,6 +207,11 @@ export default {
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+/* The easing tabs are 135 pt wide on their own; here they span the row */
+.c-gradientEditor-rows > .c-easingTabs {
+  width: 100%;
 }
 
 /* The curve fills the panel's width; 4 pt more space under it sets it
