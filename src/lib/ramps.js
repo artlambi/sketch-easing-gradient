@@ -1,6 +1,6 @@
 import * as helpers from './helpers'
 import { parseLayerName } from './layer-name'
-import { blurRamp } from './ramp-rules'
+import { blurRamp, readRamp } from './ramp-rules'
 
 const sketch = require('sketch') // eslint-disable-line import/no-unresolved
 
@@ -31,22 +31,27 @@ export function rampParamsOf(layer, ramp, gradient, fill, document) {
 
 // What the page loads a layer with: each ramp's params, or null when the
 // layer has none. A Layer Blur that's the same everywhere has no ramp to edit,
-// so it's null with blurUniform set, for the page to say so.
+// so it's null with blurUniform set, for the page to say so. Each ramp is
+// read on its own: one Sketch fails to read is null, and the others load.
 export function layerRamps(layer, document) {
-  const fill = helpers.getGradientFillMaybe(layer)
-  const fade = findFade(layer)
-  const blur = findLayerBlur(layer)
-  const blurGradient = blurRamp(blur)
+  const fill = readRamp(() => helpers.getGradientFillMaybe(layer))
+  const fade = readRamp(() => findFade(layer))
+  const blur = readRamp(() => findLayerBlur(layer))
+  const blurGradient = readRamp(() => blurRamp(blur))
   return {
     ramps: {
       gradient: fill
-        ? rampParamsOf(layer, 'gradient', fill.gradient, fill, document)
+        ? readRamp(() =>
+            rampParamsOf(layer, 'gradient', fill.gradient, fill, document)
+          )
         : null,
       fade: fade
-        ? rampParamsOf(layer, 'fade', fade, undefined, document)
+        ? readRamp(() => rampParamsOf(layer, 'fade', fade, undefined, document))
         : null,
       blur: blurGradient
-        ? rampParamsOf(layer, 'blur', blurGradient, undefined, document)
+        ? readRamp(() =>
+            rampParamsOf(layer, 'blur', blurGradient, undefined, document)
+          )
         : null,
     },
     blurUniform: !!blur && !blurGradient,

@@ -14,6 +14,16 @@ export function blurRamp(blur) {
   return blur && blur.progressive === true ? blur.gradient || null : null
 }
 
+// One ramp read with read(), or null if Sketch fails to read it (as it can
+// on a layer mid-change), so the layer's other ramps still load
+export function readRamp(read) {
+  try {
+    return read()
+  } catch (error) {
+    return null
+  }
+}
+
 // A ramp's params without the gradient's shape, the last of them
 function settingsOf(params) {
   return params ? JSON.stringify(JSON.parse(params).slice(0, 5)) : null

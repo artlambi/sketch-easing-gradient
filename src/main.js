@@ -17,9 +17,10 @@ const options = {
   identifier: 'easing-gradient',
   title: 'Easing Gradient',
   // As wide as Sketch's panels, such as Border Settings. The page sets the
-  // height to fit what the chosen tab shows; this is the Curve tab's.
+  // height to fit what the chosen tab shows; this is the Curve tab's, with
+  // the Gradient, Fade and Blur tabs in the header.
   width: 247,
-  height: 413,
+  height: 445,
   // The editor stays open while you work on the canvas, so its first click
   // shouldn't only focus it. The library replays that click as a plain click:
   // buttons work, but a drag or a menu still needs a second click.
@@ -272,8 +273,8 @@ export function onEaseGradient() {
   })
 
   // Once the page has loaded, show the selected layer and follow the
-  // selection from then on. The page opens on the ramp last edited in this
-  // Sketch session, if there is one.
+  // selection from then on. The page opens on the tab last clicked in this
+  // Sketch session, if the layer has that ramp.
   let edited = () => {}
   webContents.once('did-finish-load', () => {
     const lastRamp = Settings.sessionVariable('lastRamp')
@@ -326,8 +327,8 @@ export function onEaseGradient() {
     edited(layerId, found, ramp)
   })
 
-  // The ramp the user last worked on, for the next layer and the next time
-  // the editor opens
+  // The tab last clicked, for the next layer and the next time the editor
+  // opens
   webContents.on('rememberRamp', ramp => {
     Settings.setSessionVariable('lastRamp', ramp)
   })
