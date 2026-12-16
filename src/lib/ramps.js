@@ -1,5 +1,6 @@
 import * as helpers from './helpers'
 import { parseLayerName } from './layer-name'
+import { blurRamp } from './ramp-rules'
 
 const sketch = require('sketch') // eslint-disable-line import/no-unresolved
 
@@ -35,7 +36,7 @@ export function layerRamps(layer, document) {
   const fill = helpers.getGradientFillMaybe(layer)
   const fade = findFade(layer)
   const blur = findLayerBlur(layer)
-  const blurGradient = blur && blur.gradient
+  const blurGradient = blurRamp(blur)
   return {
     ramps: {
       gradient: fill

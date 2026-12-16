@@ -1,5 +1,6 @@
 import * as helpers from './helpers'
 import { findFade, findLayerBlur, layerRamps, rampParamsOf } from './ramps'
+import { RAMPS, blurRamp } from './ramp-rules'
 
 const dom = require('sketch/dom') // eslint-disable-line import/no-unresolved
 
@@ -30,13 +31,10 @@ export function findLayer(layerId, ramp) {
   } else if (ramp === 'fade') {
     gradient = findFade(layer)
   } else if (ramp === 'blur') {
-    const blur = findLayerBlur(layer)
-    gradient = blur && blur.gradient
+    gradient = blurRamp(findLayerBlur(layer))
   }
   return gradient ? { layer, gradient, fill, document } : null
 }
-
-const RAMPS = ['gradient', 'fade', 'blur']
 
 // Each ramp's params without the gradient's shape, the last of them
 function settingsOf(ramps) {
