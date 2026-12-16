@@ -18,12 +18,6 @@ const num = (value, digits = 3) => {
 const channels = ([r, g, b]) => [r, g, b].map(c => num(c / 255))
 const opaque = color => color[3] === undefined || color[3] >= 1
 
-// Gradients other than linear aren't written yet: say so in the code
-function note(shape, comment) {
-  if (!shape || !shape.type || shape.type === 'Linear') return ''
-  return `${comment} Sketch's gradient is ${shape.type.toLowerCase()}; this is the same stops as a linear gradient.\n`
-}
-
 function points(shape) {
   const fallback = { from: { x: 0.5, y: 0 }, to: { x: 0.5, y: 1 } }
   const { from, to } = shape && shape.from && shape.to ? shape : fallback
@@ -438,13 +432,69 @@ function composeColor(color, p3) {
   return `Color(0x${hex.slice(6)}${hex.slice(0, 6)})`
 }
 
-// Compose's gradients run between points in pixels, not 0 to 1. A gradient
-// from one edge to the other, straight down or across, needs no size:
-// verticalGradient or horizontalGradient. Any other takes the size from
-// the shape it fills.
+// Compose's linear gradients run between points in pixels, not 0 to 1. A
+// gradient from one edge to the other, straight down or across, needs no
+// size: verticalGradient or horizontalGradient. Any other takes the size from
+// the shape it fills. An angular one is sweepGradient, which starts at 3
+// o'clock and runs clockwise from the middle, as Sketch's. A radial one is a
+// ShaderBrush: its radius and turn are worked out in the Kotlin from the
+// size, so it keeps Sketch's proportions at any size. The turn is a matrix on
+// the shader, which Compose does exactly.
+function composeRadial(shape, colors, positions) {
+  const r = radial(shape)
+  const { from, to } = points(shape)
+  const is = (a, b) => num(a) === num(b)
+  const dx = to.x - from.x
+  const dy = to.y - from.y
+  const flat = is(dy, 0)
+  const upright = is(dx, 0)
+  const lines = [
+    `    val center = Offset(size.width * ${num(r.cx)}f, size.height * ${num(r.cy)}f)`,
+  ]
+  let radius
+  if (flat) {
+    radius = `size.width * ${num(Math.abs(dx))}f`
+  } else if (upright) {
+    radius = `size.height * ${num(Math.abs(dy))}f`
+  } else {
+    lines.push(`    val dx = ${num(dx)}f`, `    val dy = ${num(dy)}f`)
+    radius = 'hypot(size.width * dx, size.height * dy)'
+  }
+  const rotation = flat
+    ? dx < 0 && '180f'
+    : upright
+    ? dy > 0
+      ? '90f'
+      : '-90f'
+    : 'Math.toDegrees(atan2(size.height * dy, size.width * dx).toDouble()).toFloat()'
+  const matrix = r.circle
+    ? ''
+    : `.apply {
+      setLocalMatrix(android.graphics.Matrix().apply {
+        setScale(1f, ${num(r.ratio)}f, center.x, center.y)${
+          rotation ? `\n        postRotate(${rotation}, center.x, center.y)` : ''
+        }
+      })
+    }`
+  return `object : ShaderBrush() {
+  override fun createShader(size: Size): Shader {
+${lines.join('\n')}
+    return RadialGradientShader(
+      center = center,
+      radius = ${radius},
+      colors = listOf(
+${colors.join(',\n')}
+      ),
+      colorStops = listOf(${positions})
+    )${matrix}
+  }
+}`
+}
+
 function compose({ stops, shape }) {
   const { from, to } = points(shape)
   const p3 = shape && shape.p3
+  const type = shape && shape.type
   const pairs = flip =>
     stops.map(
       stop =>
@@ -457,22 +507,31 @@ function compose({ stops, shape }) {
     const list = pairs(flip)
     return flip ? list.reverse() : list
   }
-  const head = note(shape, '//')
   const is = (a, b) => num(a) === num(b)
+  if (type === 'Angular') {
+    return `Brush.sweepGradient(\n${ordered(false).join(',\n')}\n)`
+  }
+  if (type === 'Radial') {
+    return composeRadial(
+      shape,
+      stops.map(stop => `        ${composeColor(stop.color, p3)}`),
+      stops.map(s => `${num(s.position)}f`).join(', ')
+    )
+  }
   if (is(from.x, to.x) && is(from.y, 0) && is(to.y, 1)) {
-    return `${head}Brush.verticalGradient(\n${ordered(false).join(',\n')}\n)`
+    return `Brush.verticalGradient(\n${ordered(false).join(',\n')}\n)`
   }
   if (is(from.x, to.x) && is(from.y, 1) && is(to.y, 0)) {
-    return `${head}Brush.verticalGradient(\n${ordered(true).join(',\n')}\n)`
+    return `Brush.verticalGradient(\n${ordered(true).join(',\n')}\n)`
   }
   if (is(from.y, to.y) && is(from.x, 0) && is(to.x, 1)) {
-    return `${head}Brush.horizontalGradient(\n${ordered(false).join(',\n')}\n)`
+    return `Brush.horizontalGradient(\n${ordered(false).join(',\n')}\n)`
   }
   if (is(from.y, to.y) && is(from.x, 1) && is(to.x, 0)) {
-    return `${head}Brush.horizontalGradient(\n${ordered(true).join(',\n')}\n)`
+    return `Brush.horizontalGradient(\n${ordered(true).join(',\n')}\n)`
   }
   const colors = stops.map(stop => `      ${composeColor(stop.color, p3)}`)
-  return `${head}object : ShaderBrush() {
+  return `object : ShaderBrush() {
   override fun createShader(size: Size) = LinearGradientShader(
     from = Offset(size.width * ${num(from.x)}f, size.height * ${num(from.y)}f),
     to = Offset(size.width * ${num(to.x)}f, size.height * ${num(to.y)}f),
