@@ -91,9 +91,10 @@ Built with [skpm](https://github.com/skpm/skpm), with a Vue app in the panel.
 yarn install
 ```
 
-That builds the plugin and links it into Sketch. `npm run watch` rebuilds as
-you edit, with source maps; `npm run build` builds once, minified and
-without them, as a release ships; and `npm run lint` checks the code.
+That builds the plugin with source maps and links it into Sketch.
+`npm run watch` rebuilds as you edit, also with source maps; `npm run build`
+builds once, minified and without them, as a release ships; and
+`npm run lint` checks the code.
 
 ## Credits
 
