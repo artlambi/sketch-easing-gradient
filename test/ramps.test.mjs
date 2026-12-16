@@ -5,6 +5,8 @@ import {
   rampToShow,
   missingMessage,
   nameSettings,
+  rampParams,
+  withShape,
 } from '../resources/components/helpers/ramps.js'
 
 const P = ['#000000ff', 'linear', '#00000000', 'rgb', 15, null]
@@ -167,4 +169,55 @@ test('nameSettings writes steps without stops count', () => {
 
 test('nameSettings gives null for an unknown easing', () => {
   assert.equal(nameSettings({ ramp: 'gradient', timingFunction: 'x' }), null)
+})
+
+test('rampParams turns loaded params back into the same string', () => {
+  const array = [
+    '#ff0000ff',
+    'cubic-bezier(0.1, 0.2, 0.3, 0.4)',
+    '#0000ff00',
+    'lrgb',
+    20,
+    { x: 1 },
+  ]
+  const [
+    startColor,
+    timingString,
+    stopColor,
+    colorSpace,
+    colorStops,
+    shape,
+  ] = array
+  const json = JSON.stringify(array)
+  assert.equal(
+    rampParams({
+      startColor,
+      timingString,
+      stopColor,
+      colorSpace,
+      colorStops,
+      shape,
+    }),
+    json
+  )
+})
+
+test('rampParams writes a missing shape as null', () => {
+  const out = JSON.parse(
+    rampParams({
+      startColor: 'a',
+      timingString: 'linear',
+      stopColor: 'b',
+      colorSpace: 'rgb',
+      colorStops: 3,
+    })
+  )
+  assert.equal(out[5], null)
+})
+
+test('withShape swaps the shape and leaves null params alone', () => {
+  const json = JSON.stringify(P)
+  assert.deepEqual(JSON.parse(withShape(json, { w: 2 }))[5], { w: 2 })
+  assert.equal(JSON.parse(withShape(json, undefined))[5], null)
+  assert.equal(withShape(null, { w: 2 }), null)
 })

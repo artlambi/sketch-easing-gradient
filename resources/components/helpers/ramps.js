@@ -63,3 +63,34 @@ export function nameSettings({
   }
   return null
 }
+
+// A ramp's params as the plugin sends them (the string loadParams reads),
+// built from the editor's state. The page keeps each ramp's string current
+// with it, so that switching tabs doesn't load what the layer had before
+// the edits.
+export function rampParams({
+  startColor,
+  timingString,
+  stopColor,
+  colorSpace,
+  colorStops,
+  shape,
+}) {
+  return JSON.stringify([
+    startColor,
+    timingString,
+    stopColor,
+    colorSpace,
+    colorStops,
+    shape || null,
+  ])
+}
+
+// The same params with another shape (a layer resized, or its gradient
+// turned, doesn't send them again). Null params stay null.
+export function withShape(params, shape) {
+  if (!params) return params
+  const array = JSON.parse(params)
+  array[5] = shape || null
+  return JSON.stringify(array)
+}

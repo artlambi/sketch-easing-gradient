@@ -52,7 +52,7 @@ import easingField from './components/easing-field.vue'
 import sliderField from './components/slider-field.vue'
 import titleBar from './components/title-bar.vue'
 import { minSteps, maxSteps } from './components/helpers/timing'
-import { rampToShow } from './components/helpers/ramps'
+import { RAMPS, rampToShow, withShape } from './components/helpers/ramps'
 
 export default {
   name: 'app',
@@ -107,7 +107,12 @@ export default {
     // Only the layer's size or gradient direction changed: that's only what
     // the copy menu writes, so the editor isn't reloaded
     window.setRampShapes = shapes => {
-      this.$store.state.shape = shapes[this.$store.state.ramp] || null
+      const state = this.$store.state
+      state.shape = shapes[state.ramp] || null
+      // So that a tab you come back to has the new shape too
+      RAMPS.forEach(ramp => {
+        state.ramps[ramp] = withShape(state.ramps[ramp], shapes[ramp])
+      })
     }
     // The plugin says when the panel stops or starts being the active
     // window. As in Sketch's panels, every accent turns grey while it isn't,

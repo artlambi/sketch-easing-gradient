@@ -7,6 +7,7 @@ import { easeMap, easeMapAdvanced } from '../components/helpers/ease-map'
 import {
   missingMessage,
   nameSettings as rampNameSettings,
+  rampParams,
 } from '../components/helpers/ramps'
 import {
   colorSpaces,
@@ -146,6 +147,11 @@ function updateColorStops(state, settings) {
   // For the copy menu, which writes them as code
   state.stops = colorCoordinates
   state.timingString = timingString
+  // Keep the ramp's params as the editor has them, for when you come back
+  // to its tab. Loading isn't an edit: it has just read them.
+  if (!muted && state.ramps[state.ramp]) {
+    state.ramps[state.ramp] = rampParams(state)
+  }
   const sketchArray = colorCoordinates.map(obj => ({
     position: obj.position,
     color: chroma(obj.color).hex('rgba'),
@@ -360,6 +366,8 @@ export default new Vuex.Store({
     setRamp(state, ramp) {
       // Edits held back were made for the old ramp: send them first
       flushDeferred()
+      // Already there: reloading would undo what's on screen
+      if (ramp === state.ramp) return
       state.ramp = ramp
       state.lastRamp = ramp
       pluginCall('rememberRamp', ramp)
