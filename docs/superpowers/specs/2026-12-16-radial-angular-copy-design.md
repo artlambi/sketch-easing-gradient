@@ -29,7 +29,7 @@ Checked on a 300 × 150 layer in Sketch 2026.4:
 | CSS | `radial-gradient(<rx>px <ry>px at <x>% <y>%, …)`, or `circle <r>px` | `conic-gradient(from 90deg at 50% 50%, …)` |
 | PostCSS | `.future` as `radial-gradient(<size> at <pos>, a, easing, b)`; `.forNow` with the stops | the plugin has no conic: a note and `.forNow` only, as for color spaces it lacks |
 | SwiftUI | circle: `RadialGradient(stops:center:startRadius:endRadius:)`; an ellipse in the layer's own proportions: `EllipticalGradient`; any other ellipse: comment fallback | `AngularGradient(stops:center: .center)` |
-| UIKit | `.radial`, end point from the radii over the layer's size, with the "For a W × H layer" note | `.conic`, start `(0.5, 0.5)`, end `(1, 0.5)` |
+| UIKit | `.radial`, end point from the radii over the layer's size, with the "For a W × H layer" note | `.conic`, start `(0.5, 0.5)`, end `(1, 0.5)`; CAGradientLayer stretches its sweep with the layer, so on a layer that isn't square the locations are moved to keep Sketch's angles, with the "For a W × H layer" note |
 | Compose | `ShaderBrush` with `RadialGradientShader`, center and radius from the size it fills; an ellipse scales (and turns) the shader with `setLocalMatrix` | `Brush.sweepGradient(…)` |
 
 - **Slanted ellipse** (an ellipse whose axis isn't flat or upright): CSS,
