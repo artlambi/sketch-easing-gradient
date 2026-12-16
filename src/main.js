@@ -293,6 +293,7 @@ export function onEaseGradient() {
           const rampsAsJSON = JSON.stringify({
             ramps: target.ramps,
             blurUniform: target.blurUniform,
+            changed: target.changed,
           })
           script = `setLayer(${JSON.stringify(rampsAsJSON)}, ${JSON.stringify(
             target.id

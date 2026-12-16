@@ -1,6 +1,6 @@
 import * as helpers from './helpers'
 import { findFade, findLayerBlur, layerRamps, rampParamsOf } from './ramps'
-import { RAMPS, blurRamp } from './ramp-rules'
+import { RAMPS, blurRamp, changedRamps } from './ramp-rules'
 
 const dom = require('sketch/dom') // eslint-disable-line import/no-unresolved
 
@@ -34,15 +34,6 @@ export function findLayer(layerId, ramp) {
     gradient = blurRamp(findLayerBlur(layer))
   }
   return gradient ? { layer, gradient, fill, document } : null
-}
-
-// Each ramp's params without the gradient's shape, the last of them
-function settingsOf(ramps) {
-  const settings = {}
-  RAMPS.forEach(ramp => {
-    settings[ramp] = ramps[ramp] && JSON.parse(ramps[ramp]).slice(0, 5)
-  })
-  return JSON.stringify(settings)
 }
 
 // Each ramp's shape, or null for a ramp the layer lacks
@@ -81,23 +72,25 @@ export function followSelection(browserWindow, onCheck, onTarget) {
       const loaded = layerRamps(target.layer, document)
       const params = JSON.stringify(loaded)
       if (!shown || shown.id !== target.layer.id || shown.params !== params) {
-        // The same layer with the same colors and settings in every ramp, as
-        // last shown or edited: only a ramp's shape changed (the layer's size,
-        // or where its gradient, Fade or Layer Blur starts and ends)
-        const shapeOnly =
-          shown &&
-          shown.id === target.layer.id &&
-          shown.loaded !== undefined &&
-          settingsOf(shown.loaded.ramps) === settingsOf(loaded.ramps) &&
-          shown.loaded.blurUniform === loaded.blurUniform
+        // The ramps Sketch changed since they were last shown or edited.
+        // None means the same layer with the same colors and settings in
+        // every ramp: only a ramp's shape changed (the layer's size, or where
+        // its gradient, Fade or Layer Blur starts and ends).
+        const changed =
+          shown && shown.id === target.layer.id && shown.loaded !== undefined
+            ? changedRamps(shown.loaded, loaded)
+            : RAMPS
         shown = { id: target.layer.id, params, loaded }
-        if (shapeOnly) {
+        if (changed.length === 0) {
           onTarget({ id: target.layer.id, shapes: shapesOf(loaded.ramps) })
         } else {
+          // The page reloads only the ramps in changed: what's on screen
+          // for the others is the same as Sketch's
           onTarget({
             id: target.layer.id,
             ramps: loaded.ramps,
             blurUniform: loaded.blurUniform,
+            changed,
           })
         }
       }

@@ -13,3 +13,19 @@ export const RAMPS = ['gradient', 'fade', 'blur']
 export function blurRamp(blur) {
   return blur && blur.progressive === true ? blur.gradient || null : null
 }
+
+// A ramp's params without the gradient's shape, the last of them
+function settingsOf(params) {
+  return params ? JSON.stringify(JSON.parse(params).slice(0, 5)) : null
+}
+
+// The ramps whose colors or settings differ between two loads of a layer
+// (see layerRamps): a ramp added or removed, or a Layer Blur made uniform
+// or progressive, counts. A ramp whose shape alone changed doesn't.
+export function changedRamps(before, after) {
+  return RAMPS.filter(
+    ramp =>
+      settingsOf(before.ramps[ramp]) !== settingsOf(after.ramps[ramp]) ||
+      (ramp === 'blur' && !!before.blurUniform !== !!after.blurUniform)
+  )
+}

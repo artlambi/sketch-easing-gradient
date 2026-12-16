@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { RAMPS, blurRamp } from '../src/lib/ramp-rules.js'
+import { RAMPS, blurRamp, changedRamps } from '../src/lib/ramp-rules.js'
 
 test('RAMPS lists the tabs in order', () => {
   assert.deepEqual(RAMPS, ['gradient', 'fade', 'blur'])
@@ -15,4 +15,37 @@ test('blurRamp is the gradient of a progressive blur only', () => {
   assert.equal(blurRamp({ gradient }), null)
   assert.equal(blurRamp({ progressive: true }), null)
   assert.equal(blurRamp(null), null)
+})
+
+const params = (start, shape = null) =>
+  JSON.stringify([start, 'linear', '#00000000', 'rgb', 15, shape])
+const load = (ramps, blurUniform = false) => ({
+  ramps: { gradient: null, fade: null, blur: null, ...ramps },
+  blurUniform,
+})
+
+test('changedRamps lists the ramps whose colors or settings changed', () => {
+  const before = load({
+    gradient: params('#ff0000ff'),
+    fade: params('#000000ff'),
+  })
+  const after = load({
+    gradient: params('#ff0000ff'),
+    fade: params('#00000080'),
+  })
+  assert.deepEqual(changedRamps(before, after), ['fade'])
+  assert.deepEqual(changedRamps(before, before), [])
+})
+
+test('changedRamps leaves out a ramp whose shape alone changed', () => {
+  const before = load({ fade: params('#000000ff', { w: 1 }) })
+  const after = load({ fade: params('#000000ff', { w: 2 }) })
+  assert.deepEqual(changedRamps(before, after), [])
+})
+
+test('changedRamps counts a ramp added, removed, or a blur made uniform', () => {
+  const before = load({ fade: params('#000000ff') })
+  assert.deepEqual(changedRamps(before, load({})), ['fade'])
+  assert.deepEqual(changedRamps(load({}), before), ['fade'])
+  assert.deepEqual(changedRamps(load({}), load({}, true)), ['blur'])
 })

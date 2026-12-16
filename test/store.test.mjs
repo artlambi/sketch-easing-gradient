@@ -5,12 +5,15 @@ import assert from 'node:assert/strict'
 import './store-hooks.mjs'
 import { calls } from './plugin-call-stub.mjs'
 
-const { default: store, whileMuted, whileDeferred, tabOf } = await import(
-  '../resources/store/index.js'
-)
-const { easeMapAdvanced } = await import(
-  '../resources/components/helpers/ease-map.js'
-)
+const {
+  default: store,
+  whileMuted,
+  whileDeferred,
+  tabOf,
+} = await import('../resources/store/index.js')
+const {
+  easeMapAdvanced,
+} = await import('../resources/components/helpers/ease-map.js')
 
 const { state } = store
 const gradient = ['#ff0000ff', 'ease-in', '#0000ffff', 'lrgb', 15, null]
@@ -165,7 +168,7 @@ test('Sketch changing a tab you left drops what you left it as', () => {
   assert.equal(state.stopColor, '#00000040')
 })
 
-test('a tab you left that Sketch didn\'t change comes back as you left it', () => {
+test("a tab you left that Sketch didn't change comes back as you left it", () => {
   loadNewLayer()
   store.commit('setRamp', 'fade')
   store.commit('setTab', 'linear')
