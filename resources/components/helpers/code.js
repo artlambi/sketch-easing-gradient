@@ -54,8 +54,10 @@ function cssLine(shape) {
 // line; the other is that times aspectRatio (0 for a circle). cx and cy are
 // the center, 0 to 1; rx and ry the radii in pixels, flat or upright: when
 // the line is slanted the axis is snapped to the nearer of the two, and
-// slant says how far it was turned, in degrees, y down. angle is that turn
-// before snapping, and ratio the aspect, for the formats that can turn it.
+// slant says how far it was turned, in degrees, clockwise (y is down), from
+// -90 to 90 since an ellipse looks the same turned half a circle. angle is
+// the line's own turn before snapping, and ratio the aspect, for the formats
+// that can turn it. along is the radius along the line, Sketch's handle.
 function radial(shape) {
   const { from, to } = points(shape)
   const width = (shape && shape.width) || 1
@@ -68,25 +70,36 @@ function radial(shape) {
   const angle = r === 0 ? 0 : (Math.atan2(dy, dx) * 180) / Math.PI || 0
   const flat = Math.abs(dx) >= Math.abs(dy)
   const turned = Math.abs(angle - 90 * Math.round(angle / 90)) > 0.05
+  const half = angle > 90 ? angle - 180 : angle <= -90 ? angle + 180 : angle
   return {
     cx: from.x,
     cy: from.y,
     rx: circle || flat ? r : r * aspect,
     ry: circle ? r : flat ? r * aspect : r,
     circle,
-    slant: !circle && turned ? angle : 0,
+    along: r,
+    flat,
+    slant: !circle && turned ? half : 0,
     angle,
     ratio: circle ? 1 : aspect,
   }
 }
 
-// The line saying a slanted ellipse isn't written turned, for the code of
+// The lines saying a slanted ellipse isn't written turned, for the code of
 // formats that can't turn it
-function slantNote(shape, comment) {
-  const { slant } = radial(shape)
-  if (!slant) return ''
-  return `${comment} Sketch's ellipse is turned ${num(slant, 1)}°; this one isn't turned, its axis snapped to the nearer of flat or upright.\n`
+function slantLines(shape, format) {
+  const { slant, flat } = radial(shape)
+  if (!slant) return []
+  const way = slant > 0 ? 'clockwise' : 'counterclockwise'
+  return [
+    `Sketch's ellipse is turned ${num(Math.abs(slant), 1)}° ${way}, which ${format} can't show:`,
+    `this one is drawn ${flat ? 'level' : 'upright'}.`,
+  ]
 }
+const slantNote = (shape, comment, format) =>
+  slantLines(shape, format)
+    .map(line => `${comment} ${line}\n`)
+    .join('')
 
 function cssColor(color, p3) {
   if (p3) {
@@ -112,7 +125,9 @@ function cssGradient(shape) {
       name: 'radial-gradient',
       first: `${size} at ${percent(r.cx)} ${percent(r.cy)}`,
       at: p => p,
-      note: slantNote(shape, '/*').replace(/\n$/, ' */\n'),
+      note: slantLines(shape, 'CSS').length
+        ? `/*\n${slantNote(shape, ' *', 'CSS')} */\n`
+        : '',
     }
   }
   if (type === 'Angular') {
@@ -186,7 +201,7 @@ ${stops
   .join(',\n')}
   );
 }`
-  const slant = slantNote(shape, ' *').replace(/\n$/, '')
+  const slant = slantNote(shape, ' *', 'CSS').replace(/\n$/, '')
   const without = colorSpacesWithoutPostcss.includes(colorSpace)
     ? `the ${colorSpace} color space`
     : gradient.name === 'conic-gradient' && 'conic-gradient'
@@ -260,14 +275,17 @@ function swiftUIColor(color, p3) {
 // SwiftUI draws a radial gradient as a circle (RadialGradient) or as an
 // ellipse sized by fractions of the layer (EllipticalGradient), neither
 // turned. An ellipse that isn't the layer's own proportions has no
-// SwiftUI gradient: it is written as the circle of its horizontal radius.
+// SwiftUI gradient: it is written as the circle whose radius is the distance
+// to Sketch's handle. A radius of 0 fills with the start color, where the
+// others fill with the end one, so it is kept just above 0.
+const swiftRadius = value => (+value.toFixed(2) === 0 ? '0.01' : num(value, 2))
 function swiftUIRadial(shape, width, height) {
   const r = radial(shape)
   if (r.circle) {
     return {
       name: 'RadialGradient',
       note: '',
-      args: `center: ${unitPoint({ x: r.cx, y: r.cy })},\n  startRadius: 0,\n  endRadius: ${num(r.rx, 2)}`,
+      args: `center: ${unitPoint({ x: r.cx, y: r.cy })},\n  startRadius: 0,\n  endRadius: ${swiftRadius(r.rx)}`,
     }
   }
   const fx = r.rx / width
@@ -275,14 +293,14 @@ function swiftUIRadial(shape, width, height) {
   if (Math.abs(fx - fy) < 0.001) {
     return {
       name: 'EllipticalGradient',
-      note: slantNote(shape, '//'),
+      note: slantNote(shape, '//', 'SwiftUI'),
       args: `center: ${unitPoint({ x: r.cx, y: r.cy })},\n  startRadiusFraction: 0,\n  endRadiusFraction: ${num(fx)}`,
     }
   }
   return {
     name: 'RadialGradient',
-    note: `// SwiftUI's gradients can't draw a ${num(r.rx, 2)} × ${num(r.ry, 2)} ellipse on this layer;\n// this is a circle of radius ${num(r.rx, 2)}.\n${slantNote(shape, '//')}`,
-    args: `center: ${unitPoint({ x: r.cx, y: r.cy })},\n  startRadius: 0,\n  endRadius: ${num(r.rx, 2)}`,
+    note: `// SwiftUI's gradients can't draw a ${num(r.rx, 2)} × ${num(r.ry, 2)} ellipse on this layer;\n// this is a circle of radius ${num(r.along, 2)}, the distance to Sketch's handle.\n${slantNote(shape, '//', 'SwiftUI')}`,
+    args: `center: ${unitPoint({ x: r.cx, y: r.cy })},\n  startRadius: 0,\n  endRadius: ${swiftRadius(r.along)}`,
   }
 }
 
@@ -353,15 +371,36 @@ const caNote = (sized, comment) =>
 
 // A radial CAGradientLayer's end point sets its radii: how far it sits from
 // the start, across and down, in the layer's size. The angular (conic) one
-// starts at 3 o'clock and runs clockwise from the center, as Sketch's.
+// starts at 3 o'clock and runs clockwise from the center, as Sketch's, but
+// lays its sweep out in the unit square too: on a layer that isn't square a
+// stop at an angle lands at that angle stretched. So the locations are moved
+// to where the stretch puts Sketch's angles, at this size.
+const same = p => p
+function conicAt(width, height) {
+  return p => {
+    if (p <= 0) return 0
+    if (p >= 1) return 1
+    const theta = 2 * Math.PI * p
+    let phi = Math.atan2(Math.sin(theta) / height, Math.cos(theta) / width)
+    if (phi < 0) phi += 2 * Math.PI
+    return phi / (2 * Math.PI)
+  }
+}
 function caGradient(shape) {
   const type = shape && shape.type
   if (type === 'Angular') {
+    const width = (shape && shape.width) || 1
+    const height = (shape && shape.height) || 1
+    const square = width === height
     return {
       kind: 'conic',
       from: { x: 0.5, y: 0.5 },
       to: { x: 1, y: 0.5 },
-      explain: null,
+      at: square ? same : conicAt(width, height),
+      explain: square
+        ? null
+        : comment =>
+            `${comment} For a ${num(width, 1)} × ${num(height, 1)} layer: CAGradientLayer stretches its sweep with\n${comment} the layer, so these locations keep Sketch's angles at this size;\n${comment} between stops it still mixes in the stretched angles.\n`,
     }
   }
   if (type === 'Radial') {
@@ -369,20 +408,26 @@ function caGradient(shape) {
     const width = (shape && shape.width) || 1
     const height = (shape && shape.height) || 1
     const sized = `${num(width, 1)} × ${num(height, 1)}`
+    // Overlapping handles: the end point is kept off the start, which would
+    // draw nothing, so it fills with the end color as the others do
+    const tiny = r.rx / width < 0.001 && r.ry / height < 0.001
     return {
       kind: 'radial',
       from: { x: r.cx, y: r.cy },
-      to: { x: r.cx + r.rx / width, y: r.cy + r.ry / height },
+      to: tiny
+        ? { x: r.cx + 0.001, y: r.cy + 0.001 }
+        : { x: r.cx + r.rx / width, y: r.cy + r.ry / height },
+      at: same,
       explain: comment =>
-        `${comment} For a ${sized} layer: CAGradientLayer stretches its gradient with\n${comment} the layer, so this end point makes the radii ${num(r.rx, 2)} × ${num(r.ry, 2)}.\n${slantNote(shape, comment)}`,
+        `${comment} For a ${sized} layer: CAGradientLayer stretches its gradient with\n${comment} the layer, so this end point makes the radii ${num(r.rx, 2)} × ${num(r.ry, 2)}.\n${slantNote(shape, comment, 'UIKit')}`,
     }
   }
   const { from, to, sized } = caPoints(shape)
-  return { kind: 'linear', from, to, explain: comment => caNote(sized, comment) }
+  return { kind: 'linear', from, to, at: same, explain: comment => caNote(sized, comment) }
 }
 
 function uiKitSwift({ stops, shape }) {
-  const { kind, from, to, explain } = caGradient(shape)
+  const { kind, from, to, at, explain } = caGradient(shape)
   const p3 = shape && shape.p3
   const init = p3 ? 'UIColor(displayP3Red:' : 'UIColor(red:'
   const colors = stops.map(stop => {
@@ -395,13 +440,13 @@ function uiKitSwift({ stops, shape }) {
 ${type}gradient.colors = [
 ${colors.join(',\n')}
 ]
-gradient.locations = [${stops.map(s => num(s.position)).join(', ')}]
+gradient.locations = [${stops.map(s => num(at(s.position))).join(', ')}]
 gradient.startPoint = CGPoint(x: ${num(from.x)}, y: ${num(from.y)})
 gradient.endPoint = CGPoint(x: ${num(to.x)}, y: ${num(to.y)})`
 }
 
 function uiKitObjC({ stops, shape }) {
-  const { kind, from, to, explain } = caGradient(shape)
+  const { kind, from, to, at, explain } = caGradient(shape)
   const p3 = shape && shape.p3
   const init = p3 ? 'colorWithDisplayP3Red:' : 'colorWithRed:'
   const colors = stops.map(stop => {
@@ -417,7 +462,7 @@ function uiKitObjC({ stops, shape }) {
 ${type}gradient.colors = @[
 ${colors.join(',\n')}
 ];
-gradient.locations = @[${stops.map(s => `@${num(s.position)}`).join(', ')}];
+gradient.locations = @[${stops.map(s => `@${num(at(s.position))}`).join(', ')}];
 gradient.startPoint = CGPointMake(${num(from.x)}, ${num(from.y)});
 gradient.endPoint = CGPointMake(${num(to.x)}, ${num(to.y)});`
 }
@@ -432,14 +477,9 @@ function composeColor(color, p3) {
   return `Color(0x${hex.slice(6)}${hex.slice(0, 6)})`
 }
 
-// Compose's linear gradients run between points in pixels, not 0 to 1. A
-// gradient from one edge to the other, straight down or across, needs no
-// size: verticalGradient or horizontalGradient. Any other takes the size from
-// the shape it fills. An angular one is sweepGradient, which starts at 3
-// o'clock and runs clockwise from the middle, as Sketch's. A radial one is a
-// ShaderBrush: its radius and turn are worked out in the Kotlin from the
-// size, so it keeps Sketch's proportions at any size. The turn is a matrix on
-// the shader, which Compose does exactly.
+// A radial one is a ShaderBrush: its radius and turn are worked out in the
+// Kotlin from the size, so it keeps Sketch's proportions at any size. The
+// turn is a matrix on the shader, which Compose does exactly.
 function composeRadial(shape, colors, positions) {
   const r = radial(shape)
   const { from, to } = points(shape)
@@ -494,6 +534,12 @@ ${colors.join(',\n')}
 }`
 }
 
+// Compose's linear gradients run between points in pixels, not 0 to 1. A
+// gradient from one edge to the other, straight down or across, needs no
+// size: verticalGradient or horizontalGradient. Any other takes the size from
+// the shape it fills. An angular one is sweepGradient, which starts at 3
+// o'clock and runs clockwise from the middle, as Sketch's. A radial one is
+// composeRadial's.
 function compose({ stops, shape }) {
   const { from, to } = points(shape)
   const p3 = shape && shape.p3
