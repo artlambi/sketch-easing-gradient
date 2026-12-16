@@ -11,6 +11,7 @@ import showCopyMenu from './lib/copy-menu'
 
 const UI = require('sketch/ui') // eslint-disable-line import/no-unresolved
 const dom = require('sketch/dom') // eslint-disable-line import/no-unresolved
+const Settings = require('sketch/settings') // eslint-disable-line import/no-unresolved
 
 const options = {
   identifier: 'easing-gradient',
@@ -270,45 +271,64 @@ export function onEaseGradient() {
     )
   })
 
-  // Once the page has loaded, show the selected gradient layer and follow
-  // the selection from then on
+  // Once the page has loaded, show the selected layer and follow the
+  // selection from then on. The page opens on the ramp last edited in this
+  // Sketch session, if there is one.
   let edited = () => {}
   webContents.once('did-finish-load', () => {
+    const lastRamp = Settings.sessionVariable('lastRamp')
+    if (lastRamp) {
+      webContents.executeJavaScript(
+        `window.setLastRamp && setLastRamp(${JSON.stringify(lastRamp)})`
+      )
+    }
     edited = followSelection(
       browserWindow,
       document => followWindow(document),
       target => {
         let script = `showEmpty(${JSON.stringify(target.reason)})`
-        if (target.shape) {
-          script = `setGradientShape(${JSON.stringify(target.shape)})`
+        if (target.shapes) {
+          script = `setRampShapes(${JSON.stringify(target.shapes)})`
         } else if (target.id) {
-          script = `setGradientParams(${JSON.stringify(
-            target.params
-          )}, ${JSON.stringify(target.id)})`
+          const rampsAsJSON = JSON.stringify({
+            ramps: target.ramps,
+            blurUniform: target.blurUniform,
+          })
+          script = `setLayer(${JSON.stringify(rampsAsJSON)}, ${JSON.stringify(
+            target.id
+          )})`
         }
         webContents.executeJavaScript(script)
       }
     )
   })
 
-  // An edit from the page: the gradient's stops, with the settings the
-  // layer's name keeps, or null. One message, since the page waits for each
+  // An edit from the page: one ramp's stops, with the settings the layer's
+  // name keeps for it, or null. One message, since the page waits for each
   // and each costs a lookup of the layer: a drag sends one per mouse move.
   // It carries the id of the layer it was made for, so a late edit can't
   // land on a layer selected since.
   webContents.on('updateLayer', (editAsJSON, layerId) => {
-    const found = findLayer(layerId)
+    const { ramp, settings, stops } = JSON.parse(editAsJSON)
+    const found = findLayer(layerId, ramp)
     if (!found) return
-    const { layer, gradientFill } = found
-    const { settings, stops } = JSON.parse(editAsJSON)
+    const { layer } = found
     if (settings) {
-      const name = layerName(layer.name, 'gradient', settings)
+      const name = layerName(layer.name, ramp, settings)
       if (name !== layer.name) layer.name = name
       // Keep Sketch's color mixing setting in step with the color space
-      setInterpolation(gradientFill, settings.split(';')[1])
+      if (ramp === 'gradient') {
+        setInterpolation(found.fill, settings.split(';')[1])
+      }
     }
-    gradientFill.gradient.stops = stops
+    found.gradient.stops = stops
     edited(layerId, found)
+  })
+
+  // The ramp the user last worked on, for the next layer and the next time
+  // the editor opens
+  webContents.on('rememberRamp', ramp => {
+    Settings.setSessionVariable('lastRamp', ramp)
   })
 
   // The pickers: native menus, as in Sketch's own panels. The page hears

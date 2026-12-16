@@ -1,10 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {
-  parseLayerName,
-  layerName,
-  splitLayerName,
-} from '../src/lib/layer-name.js'
+import { parseLayerName, layerName } from '../src/lib/layer-name.js'
 
 const parse = (base, gradient, fade, blur) => ({ base, gradient, fade, blur })
 
@@ -71,12 +67,4 @@ test('layerName writes one group and keeps the others', () => {
     layerName('Sky', 'blur', 'steps(5, skip-none)'),
     'Sky blur:steps(5, skip-none)'
   )
-})
-
-test('splitLayerName still returns the gradient group as settings', () => {
-  assert.deepEqual(splitLayerName('Sky ease-in;lrgb;15 fade:ease;15'), {
-    base: 'Sky',
-    settings: 'ease-in;lrgb;15',
-  })
-  assert.deepEqual(splitLayerName('Sky'), { base: 'Sky', settings: null })
 })

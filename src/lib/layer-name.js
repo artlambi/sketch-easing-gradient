@@ -45,12 +45,6 @@ export function parseLayerName(name) {
   }
 }
 
-// Kept for callers that only know about the gradient's settings
-export function splitLayerName(name) {
-  const { base, gradient } = parseLayerName(name)
-  return { base, settings: gradient }
-}
-
 // The name with one group set to the given settings and the others kept
 export function layerName(name, ramp, settings) {
   const groups = parseLayerName(name)
