@@ -6,10 +6,10 @@ import { colorSpacesWithoutPostcss } from './color-spaces'
 //
 // stops: [{ position, color: [r, g, b, a] }] with r, g, b from 0 to 255,
 // as the editor mixed them. shape: the layer's gradient, from Sketch:
-// { type, from, to, width, height, p3 }, with from and to in Sketch's 0 to
-// 1 points over the layer, y down. The stops' numbers are in the document's
-// color profile, as Sketch reads them, so a P3 document's colors are
-// written as P3 rather than converted.
+// { type, from, to, width, height, aspectRatio, p3 }, with from and to in
+// Sketch's 0 to 1 points over the layer, y down. The stops' numbers are in
+// the document's color profile, as Sketch reads them, so a P3 document's
+// colors are written as P3 rather than converted.
 
 const num = (value, digits = 3) => {
   const n = +value.toFixed(digits)
