@@ -263,19 +263,68 @@ function swiftUIColor(color, p3) {
   return `Color(${space}red: ${r}, green: ${g}, blue: ${b}${alpha})`
 }
 
+// SwiftUI draws a radial gradient as a circle (RadialGradient) or as an
+// ellipse sized by fractions of the layer (EllipticalGradient), neither
+// turned. An ellipse that isn't the layer's own proportions has no
+// SwiftUI gradient: it is written as the circle of its horizontal radius.
+function swiftUIRadial(shape, width, height) {
+  const r = radial(shape)
+  if (r.circle) {
+    return {
+      name: 'RadialGradient',
+      note: '',
+      args: `center: ${unitPoint({ x: r.cx, y: r.cy })},\n  startRadius: 0,\n  endRadius: ${num(r.rx, 2)}`,
+    }
+  }
+  const fx = r.rx / width
+  const fy = r.ry / height
+  if (Math.abs(fx - fy) < 0.001) {
+    return {
+      name: 'EllipticalGradient',
+      note: slantNote(shape, '//'),
+      args: `center: ${unitPoint({ x: r.cx, y: r.cy })},\n  startRadiusFraction: 0,\n  endRadiusFraction: ${num(fx)}`,
+    }
+  }
+  return {
+    name: 'RadialGradient',
+    note: `// SwiftUI's gradients can't draw a ${num(r.rx, 2)} × ${num(r.ry, 2)} ellipse on this layer;\n// this is a circle of radius ${num(r.rx, 2)}.\n${slantNote(shape, '//')}`,
+    args: `center: ${unitPoint({ x: r.cx, y: r.cy })},\n  startRadius: 0,\n  endRadius: ${num(r.rx, 2)}`,
+  }
+}
+
 function swiftUI({ stops, shape }) {
   const { from, to } = points(shape)
   const p3 = shape && shape.p3
+  const type = shape && shape.type
   const list = stops.map(
     stop =>
       `    .init(color: ${swiftUIColor(stop.color, p3)}, location: ${num(
         stop.position
       )})`
   )
-  return `${note(shape, '//')}LinearGradient(
-  stops: [
+  const body = `  stops: [
 ${list.join(',\n')}
-  ],
+  ],`
+  if (type === 'Angular') {
+    // SwiftUI's angle starts at 3 o'clock and runs clockwise, as Sketch's
+    return `AngularGradient(
+${body}
+  center: .center
+)`
+  }
+  if (type === 'Radial') {
+    const g = swiftUIRadial(
+      shape,
+      (shape && shape.width) || 1,
+      (shape && shape.height) || 1
+    )
+    return `${g.note}${g.name}(
+${body}
+  ${g.args}
+)`
+  }
+  return `LinearGradient(
+${body}
   startPoint: ${unitPoint(from)},
   endPoint: ${unitPoint(to)}
 )`
@@ -308,8 +357,38 @@ const caNote = (sized, comment) =>
     ? `${comment} For a ${sized} layer: CAGradientLayer stretches its gradient with\n${comment} the layer, so these points keep Sketch's angle at this size.\n`
     : ''
 
-function uiKitSwift({ stops, shape }) {
+// A radial CAGradientLayer's end point sets its radii: how far it sits from
+// the start, across and down, in the layer's size. The angular (conic) one
+// starts at 3 o'clock and runs clockwise from the center, as Sketch's.
+function caGradient(shape) {
+  const type = shape && shape.type
+  if (type === 'Angular') {
+    return {
+      kind: 'conic',
+      from: { x: 0.5, y: 0.5 },
+      to: { x: 1, y: 0.5 },
+      explain: null,
+    }
+  }
+  if (type === 'Radial') {
+    const r = radial(shape)
+    const width = (shape && shape.width) || 1
+    const height = (shape && shape.height) || 1
+    const sized = `${num(width, 1)} × ${num(height, 1)}`
+    return {
+      kind: 'radial',
+      from: { x: r.cx, y: r.cy },
+      to: { x: r.cx + r.rx / width, y: r.cy + r.ry / height },
+      explain: comment =>
+        `${comment} For a ${sized} layer: CAGradientLayer stretches its gradient with\n${comment} the layer, so this end point makes the radii ${num(r.rx, 2)} × ${num(r.ry, 2)}.\n${slantNote(shape, comment)}`,
+    }
+  }
   const { from, to, sized } = caPoints(shape)
+  return { kind: 'linear', from, to, explain: comment => caNote(sized, comment) }
+}
+
+function uiKitSwift({ stops, shape }) {
+  const { kind, from, to, explain } = caGradient(shape)
   const p3 = shape && shape.p3
   const init = p3 ? 'UIColor(displayP3Red:' : 'UIColor(red:'
   const colors = stops.map(stop => {
@@ -317,8 +396,9 @@ function uiKitSwift({ stops, shape }) {
     const a = opaque(stop.color) ? '1' : num(stop.color[3])
     return `  ${init} ${r}, green: ${g}, blue: ${b}, alpha: ${a}).cgColor`
   })
-  return `${note(shape, '//')}${caNote(sized, '//')}let gradient = CAGradientLayer()
-gradient.colors = [
+  const type = kind === 'linear' ? '' : `gradient.type = .${kind}\n`
+  return `${explain ? explain('//') : ''}let gradient = CAGradientLayer()
+${type}gradient.colors = [
 ${colors.join(',\n')}
 ]
 gradient.locations = [${stops.map(s => num(s.position)).join(', ')}]
@@ -327,7 +407,7 @@ gradient.endPoint = CGPoint(x: ${num(to.x)}, y: ${num(to.y)})`
 }
 
 function uiKitObjC({ stops, shape }) {
-  const { from, to, sized } = caPoints(shape)
+  const { kind, from, to, explain } = caGradient(shape)
   const p3 = shape && shape.p3
   const init = p3 ? 'colorWithDisplayP3Red:' : 'colorWithRed:'
   const colors = stops.map(stop => {
@@ -335,8 +415,12 @@ function uiKitObjC({ stops, shape }) {
     const a = opaque(stop.color) ? '1' : num(stop.color[3])
     return `  (id)[UIColor ${init}${r} green:${g} blue:${b} alpha:${a}].CGColor`
   })
-  return `${note(shape, '//')}${caNote(sized, '//')}CAGradientLayer *gradient = [CAGradientLayer layer];
-gradient.colors = @[
+  const type =
+    kind === 'linear'
+      ? ''
+      : `gradient.type = kCAGradientLayer${kind === 'conic' ? 'Conic' : 'Radial'};\n`
+  return `${explain ? explain('//') : ''}CAGradientLayer *gradient = [CAGradientLayer layer];
+${type}gradient.colors = @[
 ${colors.join(',\n')}
 ];
 gradient.locations = @[${stops.map(s => `@${num(s.position)}`).join(', ')}];
