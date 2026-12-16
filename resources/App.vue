@@ -26,12 +26,15 @@
         @change="$store.commit('setSteps', $event)"
       />
       <easing-field v-else />
-      <select-color-space />
+      <!-- On Fade and Blur, the strip shows what the curve does, where the
+           color space would be: they have no colors to mix -->
+      <ramp-preview v-if="$store.state.ramp !== 'gradient'" />
+      <select-color-space v-else />
       <!-- Steps set their own stops, two per step: as in the original, the
            stops slider is only on Linear and Curve -->
       <slider-field
         v-if="tab !== 'steps'"
-        title="Color Stops"
+        :title="$store.state.ramp === 'gradient' ? 'Color Stops' : 'Stops'"
         :value="Number($store.state.colorStops)"
         :min="3"
         :max="25"
@@ -47,6 +50,7 @@ import { whileMuted, tabOf, loadParams } from './store'
 import { startCurveMotion } from './store/motion'
 
 import sectionTitle from './components/section-title.vue'
+import rampPreview from './components/ramp-preview.vue'
 import selectColorSpace from './components/select-color-space.vue'
 import easingEdit from './components/easing-edit.vue'
 import easingPreview from './components/easing-preview.vue'
@@ -61,6 +65,7 @@ export default {
   name: 'app',
   components: {
     sectionTitle,
+    rampPreview,
     selectColorSpace,
     easingEdit,
     easingPreview,

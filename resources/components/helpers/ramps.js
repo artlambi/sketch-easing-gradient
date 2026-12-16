@@ -94,3 +94,25 @@ export function withShape(params, shape) {
   array[5] = shape || null
   return JSON.stringify(array)
 }
+
+// The preview strip's Fade: the stops as a left-to-right CSS gradient of
+// black at each stop's alpha, laid over a checkerboard. Alpha is the
+// opacity, so it shows how much of the layer is left.
+export function fadeGradient(stops) {
+  const parts = stops.map(({ position, color }) => {
+    const alpha = Math.round(color[3] * 1000) / 1000
+    const at = Math.round(position * 10000) / 100
+    return `rgba(0, 0, 0, ${alpha}) ${at}%`
+  })
+  return `linear-gradient(90deg, ${parts.join(', ')})`
+}
+
+// The preview strip's Blur: one segment per stop, each as wide as the
+// stops are spaced, with the blur radius in px at that stop. 2.5 px is
+// the strip's full blur, which a stop's alpha scales.
+export const STRIP_BLUR = 2.5
+export function blurSegments(stops) {
+  return stops.map(({ color }) => ({
+    blur: Math.round(STRIP_BLUR * color[3] * 100) / 100,
+  }))
+}

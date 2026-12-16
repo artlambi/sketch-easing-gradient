@@ -7,6 +7,8 @@ import {
   nameSettings,
   rampParams,
   withShape,
+  fadeGradient,
+  blurSegments,
 } from '../resources/components/helpers/ramps.js'
 
 const P = ['#000000ff', 'linear', '#00000000', 'rgb', 15, null]
@@ -220,4 +222,31 @@ test('withShape swaps the shape and leaves null params alone', () => {
   assert.deepEqual(JSON.parse(withShape(json, { w: 2 }))[5], { w: 2 })
   assert.equal(JSON.parse(withShape(json, undefined))[5], null)
   assert.equal(withShape(null, { w: 2 }), null)
+})
+
+const stops = [
+  { position: 0, color: [0, 0, 0, 1] },
+  { position: 0.5, color: [0, 0, 0, 0.5] },
+  { position: 1, color: [0, 0, 0, 0] },
+]
+
+test('fadeGradient puts each stop at its position, in black at its alpha', () => {
+  assert.equal(
+    fadeGradient(stops),
+    'linear-gradient(90deg, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.5) 50%, rgba(0, 0, 0, 0) 100%)'
+  )
+})
+
+test('fadeGradient rounds long positions and alphas', () => {
+  const out = fadeGradient([{ position: 1 / 3, color: [0, 0, 0, 2 / 3] }])
+  assert.equal(out, 'linear-gradient(90deg, rgba(0, 0, 0, 0.667) 33.33%)')
+})
+
+test('blurSegments has one segment per stop, 2.5 px times its alpha', () => {
+  assert.deepEqual(blurSegments(stops), [
+    { blur: 2.5 },
+    { blur: 1.25 },
+    { blur: 0 },
+  ])
+  assert.deepEqual(blurSegments([]), [])
 })
