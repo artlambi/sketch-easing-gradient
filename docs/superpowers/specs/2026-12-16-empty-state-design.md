@@ -40,10 +40,11 @@ want it to read like Sketch's own panels.
     gradient fill."
 - **Type**: title 13 pt semibold, 16 pt line; hint 12 pt regular, 15 pt line,
   wrapping inside the box; both in a new `--color-empty-text`.
-- **Icon**: 40 pt, an ease curve with small hollow end points, a 2.6 pt round
-  stroke in the label color, faded as a whole to `--opacity-empty-icon` (so
-  overlapping strokes don't add up), drawn like Sketch's Components and
-  Prototyping icons. 14 pt above the title.
+- **Icon**: Sketch's own linear gradient icon (`img-circle-gradient-linear-17`,
+  the Inspector's fill type button), redrawn in SVG at its 17 pt geometry and
+  scaled to 40 pt: a 1 pt ring around five stripes fading from full to 20 %.
+  Drawn in the label color and faded as a whole to `--opacity-empty-icon`.
+  14 pt above the title.
 - **Colors**: measured from Sketch: text rgba(0,0,0,.53) light and
   rgba(255,255,255,.55) dark; icon 0.29 light and 0.28 dark.
 - **Unchanged**: the tabs and the "Curve" title stay faded, Copy stays
