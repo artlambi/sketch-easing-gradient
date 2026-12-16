@@ -7,7 +7,7 @@
   <div
     class="c-rampTabs"
     role="radiogroup"
-    aria-label="Edit"
+    aria-label="Edit the gradient, Fade or Layer Blur"
   >
     <button
       v-for="tab in tabs"
@@ -69,6 +69,7 @@ export default {
     },
     // Arrow keys move the choice, as in a group of radio buttons
     move(dir) {
+      const tabs = this.tabs
       const index = tabs.findIndex(tab => tab.value === this.selected)
       this.choose(tabs[(index + dir + tabs.length) % tabs.length].value)
       this.$nextTick(() => {
@@ -143,5 +144,12 @@ export default {
     background: rgba(255, 255, 255, 0.2);
     box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.3), 0 1px 2px rgba(0, 0, 0, 0.3);
   }
+}
+
+/* While another window is active, the chosen tab turns grey, as the
+   easing tabs do: the same variables, so both follow dark mode alike */
+.is-panelInactive .c-rampTabs-tab.is-selected {
+  background: var(--color-segment-inactive);
+  color: var(--color-segment-inactive-icon);
 }
 </style>
