@@ -35,7 +35,8 @@ export default {
     },
     // One segment per stop, so the strip follows the Stops slider
     segments() {
-      return blurSegments(this.$store.state.stops).map(({ blur }) => ({
+      return blurSegments(this.$store.state.stops).map(({ blur, width }) => ({
+        width: `${width}%`,
         '-webkit-backdrop-filter': `blur(${blur}px)`,
         'backdrop-filter': `blur(${blur}px)`,
       }))
@@ -47,7 +48,8 @@ export default {
 <style>
 .c-rampPreview {
   position: relative;
-  height: 24px;
+  /* As tall as the color space select it replaces (.u-input) */
+  height: 25px;
   border-radius: 6px;
   overflow: hidden;
   pointer-events: none;
@@ -98,6 +100,7 @@ export default {
 }
 
 .c-rampPreview-segment {
-  flex: 1 1 0;
+  flex: none;
+  height: 100%;
 }
 </style>

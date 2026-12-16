@@ -238,15 +238,45 @@ test('fadeGradient puts each stop at its position, in black at its alpha', () =>
 })
 
 test('fadeGradient rounds long positions and alphas', () => {
-  const out = fadeGradient([{ position: 1 / 3, color: [0, 0, 0, 2 / 3] }])
-  assert.equal(out, 'linear-gradient(90deg, rgba(0, 0, 0, 0.667) 33.33%)')
+  const out = fadeGradient([
+    { position: 1 / 3, color: [0, 0, 0, 2 / 3] },
+    { position: 1, color: [0, 0, 0, 0] },
+  ])
+  assert.equal(out, 'linear-gradient(90deg, rgba(0, 0, 0, 0.667) 33.33%, rgba(0, 0, 0, 0) 100%)')
+})
+
+test('fadeGradient has nothing to draw with fewer than 2 stops', () => {
+  assert.equal(fadeGradient([]), 'none')
+  assert.equal(fadeGradient([stops[0]]), 'none')
 })
 
 test('blurSegments has one segment per stop, 2.5 px times its alpha', () => {
-  assert.deepEqual(blurSegments(stops), [
-    { blur: 2.5 },
-    { blur: 1.25 },
-    { blur: 0 },
-  ])
+  assert.deepEqual(
+    blurSegments(stops).map(s => s.blur),
+    [2.5, 1.25, 0]
+  )
   assert.deepEqual(blurSegments([]), [])
+})
+
+test('blurSegments spans each stop from midpoint to midpoint', () => {
+  const uneven = [0, 0.1, 0.5, 1].map(position => ({
+    position,
+    color: [0, 0, 0, 1],
+  }))
+  assert.deepEqual(
+    blurSegments(uneven).map(s => s.width),
+    [5, 25, 45, 25]
+  )
+})
+
+test('blurSegments widths add up to 100 and stay valid for steps pairs', () => {
+  const pairs = [0, 0.5, 0.5, 1, 1].map(position => ({
+    position,
+    color: [0, 0, 0, 0.5],
+  }))
+  const widths = blurSegments(pairs).map(s => s.width)
+  assert.deepEqual(widths, [25, 25, 25, 25, 0])
+  assert.ok(widths.every(w => Number.isFinite(w) && w >= 0))
+  assert.equal(widths.reduce((a, b) => a + b), 100)
+  assert.deepEqual(blurSegments([stops[0]]).map(s => s.width), [100])
 })
