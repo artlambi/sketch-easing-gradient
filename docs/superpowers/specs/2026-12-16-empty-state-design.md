@@ -34,8 +34,8 @@ want it to read like Sketch's own panels.
 - **Words** (title / hint):
   - nothing selected: "No Gradient Selected" / "Select a layer with a gradient
     fill to ease its colors."
-  - several layers: "Multiple Layers Selected" / "Select a single layer to ease
-    its gradient."
+  - several layers: "Multiple Layers Selected" / "Select one layer with a
+    gradient fill to ease its colors."
   - a layer without a gradient fill: "No Gradient Fill" / "Add a gradient fill
     to this layer to ease its colors." Every hint says what to do next, as
     Sketch's own empty states do.

@@ -142,7 +142,7 @@ export default {
         },
         multiple: {
           title: 'Multiple Layers Selected',
-          hint: 'Select a single layer to ease its gradient.',
+          hint: 'Select one layer with a gradient fill to ease its colors.',
         },
         noGradient: {
           title: 'No Gradient Fill',

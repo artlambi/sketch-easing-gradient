@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- Words, verbatim: none → "No Gradient Selected" / "Select a layer with a gradient fill to ease its colors."; multiple → "Multiple Layers Selected" / "Select a single layer to ease its gradient."; noGradient → "No Gradient Fill" / "Add a gradient fill to this layer to ease its colors."
+- Words, verbatim: none → "No Gradient Selected" / "Select a layer with a gradient fill to ease its colors."; multiple → "Multiple Layers Selected" / "Select one layer with a gradient fill to ease its colors."; noGradient → "No Gradient Fill" / "Add a gradient fill to this layer to ease its colors."
 - Title 13 px semibold, 16 px line; hint 12 px regular, 15 px line; icon 40 px, 14 px above the title.
 - `--color-empty-text`: rgba(0,0,0,.53) light, rgba(255,255,255,.55) dark. `--opacity-empty-icon`: 0.29 light, 0.28 dark, on an icon stroked in `--color-label`.
 - Unchanged: tabs faded, Copy disabled, fields faded to 0.3 and take no clicks, panel height.
