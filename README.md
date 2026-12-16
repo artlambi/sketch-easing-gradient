@@ -78,7 +78,8 @@ yarn install
 ```
 
 That builds the plugin and links it into Sketch. `npm run watch` rebuilds as
-you edit, `npm run build` builds once and `npm run lint` checks the code.
+you edit, with source maps; `npm run build` builds once, minified and
+without them, as a release ships; and `npm run lint` checks the code.
 
 ## Credits
 
