@@ -1,5 +1,5 @@
 import chroma from 'chroma-js'
-import { colorSpacesWithoutPostcss } from './color-spaces'
+import { colorSpacesWithoutPostcss } from './color-spaces.js'
 
 // The gradient as code, for the copy menu: CSS, PostCSS, SwiftUI, UIKit in
 // Swift and Objective-C, and Jetpack Compose.
@@ -72,6 +72,22 @@ function css({ stops, shape }) {
     stop => `  ${cssColor(stop.color, p3)} ${percent(line.at(stop.position))}`
   )
   return `${note(shape, '/*').replace(/\n$/, ' */\n')}background-image: linear-gradient(
+  ${line.angle}deg,
+${list.join(',\n')}
+);`
+}
+
+// A Fade is Sketch's mask: each stop's alpha is the opacity, its color
+// unused. So it copies as a CSS mask-image, a linear mask for any shape.
+export function fadeCss({ stops, shape }) {
+  const line = cssLine(shape)
+  const list = stops.map(
+    stop =>
+      `  rgb(0 0 0 / ${num(stop.color[3] === undefined ? 1 : stop.color[3])}) ${percent(
+        line.at(stop.position)
+      )}`
+  )
+  return `${note(shape, '/*').replace(/\n$/, ' */\n')}mask-image: linear-gradient(
   ${line.angle}deg,
 ${list.join(',\n')}
 );`
@@ -322,6 +338,9 @@ ${colors.join(',\n')}
 // name. A group is split from the next by a separator; an item with items
 // is a submenu.
 export function copyMenu(state) {
+  if (state.ramp === 'fade') {
+    return [[{ title: 'CSS', icon: 'img-css-17', code: fadeCss(state) }]]
+  }
   return [
     [
       { title: 'CSS', icon: 'img-css-17', code: css(state) },

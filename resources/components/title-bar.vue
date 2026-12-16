@@ -23,7 +23,7 @@
         class="c-titleBar-button"
         title="Copy as Code"
         aria-haspopup="menu"
-        :disabled="!$store.state.targetId"
+        :disabled="!$store.state.targetId || $store.state.ramp === 'blur' || !!$store.getters.missing"
         @click="copy"
       >
         <svg
