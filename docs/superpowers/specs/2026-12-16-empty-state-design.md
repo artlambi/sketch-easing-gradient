@@ -36,8 +36,9 @@ want it to read like Sketch's own panels.
     fill to ease its colors."
   - several layers: "Multiple Layers Selected" / "Select a single layer to ease
     its gradient."
-  - a layer without a gradient fill: "No Gradient Fill" / "This layer has no
-    gradient fill."
+  - a layer without a gradient fill: "No Gradient Fill" / "Add a gradient fill
+    to this layer to ease its colors." Every hint says what to do next, as
+    Sketch's own empty states do.
 - **Type**: title 13 pt semibold, 16 pt line; hint 12 pt regular, 15 pt line,
   wrapping inside the box; both in a new `--color-empty-text`.
 - **Icon**: Sketch's own linear gradient icon (`img-circle-gradient-linear-17`,

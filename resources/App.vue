@@ -146,7 +146,7 @@ export default {
         },
         noGradient: {
           title: 'No Gradient Fill',
-          hint: 'This layer has no gradient fill.',
+          hint: 'Add a gradient fill to this layer to ease its colors.',
         },
       }[this.$store.state.empty]
     },
