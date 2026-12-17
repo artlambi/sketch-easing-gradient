@@ -45,6 +45,34 @@ test('rampToShow goes to a ramp the layer just got, from an empty tab', () => {
   )
 })
 
+test('rampToShow stays put for a Layer Blur added uniform', () => {
+  assert.equal(
+    rampToShow({
+      ramps: none,
+      blurUniform: true,
+      current: 'gradient',
+      lastClicked: 'gradient',
+      layerChanged: false,
+      before: { ramps: none, blurUniform: false },
+    }),
+    'gradient'
+  )
+})
+
+test('rampToShow goes to a Layer Blur once it is made progressive', () => {
+  assert.equal(
+    rampToShow({
+      ramps: { gradient: null, fade: null, blur: P },
+      blurUniform: false,
+      current: 'gradient',
+      lastClicked: 'gradient',
+      layerChanged: false,
+      before: { ramps: none, blurUniform: true },
+    }),
+    'blur'
+  )
+})
+
 test('rampToShow stays on a tab with a ramp when another appears', () => {
   assert.equal(
     rampToShow({
