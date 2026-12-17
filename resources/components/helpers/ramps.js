@@ -90,6 +90,7 @@ export function editorSnapshot(state) {
     curveMemory: state.curveMemory ? copy(state.curveMemory) : null,
     colorSpace: state.colorSpace,
     colorStops: state.colorStops,
+    uneased: state.uneased,
     gradient: copy(state.gradient),
   }
 }
@@ -106,6 +107,7 @@ export function restoreSnapshot(state, snapshot) {
     : null
   state.colorSpace = snapshot.colorSpace
   state.colorStops = snapshot.colorStops
+  state.uneased = snapshot.uneased
   const { ease1, ease2, steps } = snapshot.gradient
   Object.assign(state.gradient.ease1, ease1)
   Object.assign(state.gradient.ease2, ease2)

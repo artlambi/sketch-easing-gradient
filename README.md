@@ -69,7 +69,9 @@ canvas.
 - **The preview strip.** A Fade or a Layer Blur has no colors to mix: in the
   color space's place, a strip shows the eased opacity or blur.
 - **Color Stops.** How many stops the plugin adds, from 3 to 25. More is
-  smoother. On Fade and Layer Blur it's called Stops.
+  smoother. On Fade and Layer Blur it's called Stops. Until you ease a
+  gradient, Fade or Layer Blur, it shows how many stops the layer has; your
+  first change to the easing uses 15.
 - **Copy as code.** The button in the header copies the gradient as CSS,
   PostCSS, SwiftUI, UIKit (Swift or Objective-C) or Jetpack Compose, and a
   Fade as a CSS mask. A Layer Blur has nothing to copy.

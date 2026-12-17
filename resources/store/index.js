@@ -181,7 +181,16 @@ function nameSettings(state) {
   })
 }
 
+// A ramp the plugin hasn't eased shows the layer's own stops, often just
+// two. The first edit that isn't to the stops themselves eases it with the
+// usual 15, so the curve has stops to show it. Loads don't count: they're
+// muted.
+export const DEFAULT_STOPS = 15
 function updateLayerName(state) {
+  if (state.uneased && !muted) {
+    state.uneased = false
+    state.colorStops = DEFAULT_STOPS
+  }
   updateColorStops(state, nameSettings(state))
 }
 
@@ -269,8 +278,10 @@ export function loadParams(state, paramsAsString) {
     colorSpace,
     colorStops,
     shape,
+    uneased,
   ] = JSON.parse(paramsAsString)
   state.shape = shape || null
+  state.uneased = !!uneased
   state.startColor = startColor
   state.stopColor = stopColor
   if (colorSpaces.includes(colorSpace)) {
@@ -361,6 +372,9 @@ export default new Vuex.Store({
     timingString: '',
     shape: null,
     colorStops: 15,
+    // Whether the ramp shown has no easing from the plugin yet: colorStops
+    // is then the layer's own count, until the first edit
+    uneased: false,
     gradient: {
       ease1: {
         x: 0.42,

@@ -26,9 +26,12 @@ export function readRamp(read, fallback = null) {
   }
 }
 
-// A ramp's params without the gradient's shape, the last of them
+// A ramp's params without the gradient's shape, the sixth of them
 function settingsOf(params) {
-  return params ? JSON.stringify(JSON.parse(params).slice(0, 5)) : null
+  if (!params) return null
+  const array = JSON.parse(params)
+  array.splice(5, 1)
+  return JSON.stringify(array)
 }
 
 // The ramps whose colors or settings differ between two loads of a layer

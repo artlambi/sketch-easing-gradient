@@ -221,7 +221,9 @@ export default {
         pluginCall('setHeight', height)
       }
     },
+    // Picking the stops eases the ramp with them, not with the usual 15
     setColorStops(stops) {
+      this.$store.state.uneased = false
       this.$store.state.colorStops = stops
       this.$store.commit('updateLayerName')
     },

@@ -216,3 +216,42 @@ test('a Fade added in Sketch shows on its tab when the Gradient tab is empty', (
   assert.equal(state.ramp, 'fade')
   assert.equal(state.timingFunction, 'ease-out')
 })
+
+// A Fade the plugin hasn't eased: Sketch's own two stops, no settings
+const newFade = ['#000000ff', 'linear', '#00000000', 'rgb', 2, null, true]
+
+test('a ramp the plugin has not eased shows the layer’s own stops', () => {
+  loadNewLayer({ gradient, fade: newFade })
+  store.commit('setRamp', 'fade')
+  assert.equal(state.colorStops, 2)
+  assert.equal(tabOf(state), 'linear')
+  assert.equal(calls.filter(([a]) => a === 'updateLayer').length, 0)
+})
+
+test('the first easing edit of a ramp not yet eased uses 15 stops', () => {
+  loadNewLayer({ gradient, fade: newFade })
+  store.commit('setRamp', 'fade')
+  store.commit('setTiming', { timingFunction: 'ease-in' })
+  assert.equal(state.colorStops, 15)
+  assert.equal(lastEdit().settings, 'ease-in;15')
+  assert.equal(lastEdit().stops.length, 15)
+})
+
+test('picking the stops of a ramp not yet eased keeps them', () => {
+  loadNewLayer({ gradient, fade: newFade })
+  store.commit('setRamp', 'fade')
+  state.uneased = false
+  state.colorStops = 5
+  store.commit('updateLayerName')
+  assert.equal(lastEdit().settings, 'linear;5')
+})
+
+test('a ramp not yet eased stays so after a tab round trip', () => {
+  loadNewLayer({ gradient, fade: newFade })
+  store.commit('setRamp', 'fade')
+  store.commit('setRamp', 'gradient')
+  store.commit('setRamp', 'fade')
+  assert.equal(state.colorStops, 2)
+  store.commit('setTab', 'curve')
+  assert.equal(state.colorStops, 15)
+})

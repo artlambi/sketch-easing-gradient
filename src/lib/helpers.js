@@ -40,14 +40,17 @@ function colorString(color) {
 // every stop, which takes most of the time. settings is that ramp's group of
 // the layer's name, or null. A gradient's is easing;color space;stops, and
 // the others' easing;stops. fill is the gradient fill, for the gradient only.
+// With no settings the plugin hasn't eased the ramp: the params say so, and
+// give the layer's own stops, so the panel shows what the layer has.
 export function rampParams(layer, ramp, gradient, settings, document, fill) {
   const items = settings ? settings.split(';').map(item => item.trim()) : []
   const stops = gradient.sketchObject.stops()
+  const uneased = items.length === 0
   const stopFirst = colorString(stops.firstObject().color())
   const stopLast = colorString(stops.lastObject().color())
   let timing = 'linear'
   let colorSpace = ramp === 'gradient' ? 'lrgb' : 'rgb'
-  let colorStops = 15
+  let colorStops = uneased ? Number(stops.count()) : 15
 
   if (ramp === 'gradient') {
     if (items.length === 3) {
@@ -82,6 +85,7 @@ export function rampParams(layer, ramp, gradient, settings, document, fill) {
     colorSpace,
     colorStops,
     gradientShape(layer, gradient, document),
+    uneased,
   ])
 }
 

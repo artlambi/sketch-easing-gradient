@@ -71,3 +71,15 @@ test('changedRamps counts a ramp added, removed, or a blur made uniform', () => 
   assert.deepEqual(changedRamps(load({}), before), ['fade'])
   assert.deepEqual(changedRamps(load({}), load({}, true)), ['blur'])
 })
+
+test('changedRamps counts a ramp eased for the first time', () => {
+  const before = '["#000000ff","linear","#00000000","rgb",2,null,true]'
+  const after = '["#000000ff","linear","#00000000","rgb",2,null,false]'
+  assert.deepEqual(
+    changedRamps(
+      { ramps: { gradient: null, fade: before, blur: null } },
+      { ramps: { gradient: null, fade: after, blur: null } }
+    ),
+    ['fade']
+  )
+})
