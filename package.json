@@ -1,7 +1,7 @@
 {
   "name": "sketch-easing-gradients",
   "version": "0.11.0",
-  "description": "Supercharge your gradients in Sketch with no-linear color mix and custom color spaces",
+  "description": "Supercharge your gradients, Fades and progressive Layer Blurs in Sketch with eased stops, non-linear color mixing and custom color spaces",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/artlambi/sketch-easing-gradient.git"
