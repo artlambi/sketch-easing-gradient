@@ -136,8 +136,9 @@ curve, and redraw as you edit. They're previews only and take no clicks.
 
 ### When something is missing
 
-- **A target the layer doesn't have:** its tab stays clickable but is
-  dimmed. Selecting it dims the editor and says why: "This layer has no
+- **A target the layer doesn't have:** its tab stays clickable, and isn't
+  dimmed (first built dimmed; changed after review, as a dimmed tab reads
+  as one you can't click). Selecting it dims the editor and says why: "This layer has no
   gradient fill" (as today), "This layer has no Fade" or "This layer has
   no Layer Blur".
 - **Which blur is the Layer Blur** (my call): the first enabled entry in
@@ -145,11 +146,12 @@ curve, and redraw as you edit. They're previews only and take no clicks.
   adds one Layer Blur per layer, so there's normally only one. The poll and
   each edit find it by the same rule. If, at the moment of an edit, that
   blur isn't progressive any more, the edit is dropped.
-- **A uniform Layer Blur:** when that blur isn't progressive, the Blur tab
-  isn't dimmed, but selecting it says "This Layer Blur is uniform".
+- **A uniform Layer Blur:** when that blur isn't progressive, selecting
+  the Blur tab says "This Layer Blur is uniform".
 - **None of the three:** the panel opens on Gradient and says "This layer
   has no gradient fill", as today.
-- **No selection, or several layers:** as today; every target tab is dimmed.
+- **No selection, or several layers:** as today; the target tabs stay
+  clickable and undimmed.
 
 ### Which tab opens
 

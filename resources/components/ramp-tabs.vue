@@ -3,8 +3,8 @@
        panel edits. A segmented control of icons in the header, the same
        control as the easing tabs: the chosen one filled with the accent
        color, which slides to the tab you pick. As in Sketch's Color panel,
-       where these tabs pick the fill type. A ramp the layer lacks is dimmed
-       but can still be picked, to see why it's empty. -->
+       where these tabs pick the fill type. They're never dimmed: every tab
+       can be picked, and one the layer lacks says why it's empty. -->
   <div
     class="c-rampTabs"
     :class="{ 'is-sliding': sliding }"
@@ -13,7 +13,6 @@
   >
     <span
       class="c-rampTabs-fill"
-      :class="{ 'is-missing': isMissing(selected) }"
       :style="{ transform: `translateX(${selectedIndex * 100}%)` }"
       aria-hidden="true"
     />
@@ -21,10 +20,7 @@
       v-for="tab in tabs"
       :key="tab.value"
       class="c-rampTabs-tab"
-      :class="{
-        'is-selected': tab.value === selected,
-        'is-missing': isMissing(tab.value),
-      }"
+      :class="{ 'is-selected': tab.value === selected }"
       role="radio"
       :aria-checked="tab.value === selected ? 'true' : 'false'"
       :aria-label="tab.title"
@@ -71,13 +67,6 @@ export default {
     clearTimeout(this.slideTimer)
   },
   methods: {
-    // With no layer all three are dimmed. A uniform blur isn't: it is
-    // there, it just has no ramp to edit.
-    isMissing(ramp) {
-      const state = this.$store.state
-      if (state.empty) return true
-      return !state.ramps[ramp] && !(ramp === 'blur' && state.blurUniform)
-    },
     // Only a choice made here slides the fill: a layer selected in Sketch
     // shows its tab at once. Unlike the easing tabs, the panel can switch
     // at once: picking a ramp doesn't redraw the layer.
@@ -158,13 +147,6 @@ export default {
 
 .c-rampTabs-tab.is-selected {
   color: #fff;
-}
-
-/* Not there for this layer: dimmed, but still a button. Chosen, its fill
-   dims with it, as the easing tabs do with nothing to edit. */
-.c-rampTabs-tab.is-missing,
-.c-rampTabs-fill.is-missing {
-  opacity: 0.3;
 }
 
 /* While another window is active, the chosen tab turns grey, as the

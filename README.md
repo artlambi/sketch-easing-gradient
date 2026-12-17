@@ -47,11 +47,11 @@ canvas.
 
 - **Gradient, Fade and Layer Blur.** The tabs in the header pick what you
   ease: the layer's gradient fill, its Fade or its Layer Blur. Each keeps its
-  own easing. A tab the layer doesn't have is dimmed, and picking it says why.
-  A uniform Layer Blur has nothing to ease: make it progressive in Sketch
-  first. The panel opens on the tab you last clicked, if the layer has it.
-  Fade and progressive Layer Blur need a recent Sketch that has them; in one
-  that doesn't, their tabs stay dimmed.
+  own easing. Every tab can be picked: on one the layer doesn't have, the
+  panel says why. A uniform Layer Blur has nothing to ease: make it
+  progressive in Sketch first. The panel opens on the tab you last clicked,
+  if the layer has it. Fade and progressive Layer Blur need a recent Sketch
+  that has them; in one that doesn't, their tabs always say so.
 - **Linear, Curve and Steps.** The tabs under the header pick the kind of
   easing. The title above them names the one you're on. The curve moves to
   its new shape when you switch tabs or pick another easing, and it switches

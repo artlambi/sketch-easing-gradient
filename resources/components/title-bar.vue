@@ -5,8 +5,8 @@
   >
     <!-- No title: as in Sketch's Color panel, the tabs sit in the header.
          There they're centered; here they're on the left, leaving the
-         right for Copy and Close. They stay clickable with no layer:
-         dimmed, they only show that there's nothing to edit. -->
+         right for Copy and Close. They stay clickable, and undimmed, with
+         no layer: the panel below says there's nothing to edit. -->
     <span class="c-titleBar-tabs">
       <ramp-tabs />
     </span>

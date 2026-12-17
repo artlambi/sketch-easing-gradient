@@ -27,6 +27,7 @@
           v-if="emptyState"
           :title="emptyState.title"
           :hint="emptyState.hint"
+          :ramp="$store.state.ramp"
         />
       </div>
       <!-- On Steps, the count is all the easing field would show -->
