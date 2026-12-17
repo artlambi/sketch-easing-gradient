@@ -66,8 +66,9 @@ canvas.
   such as `ease-out`, `cubic-bezier(.4, 0, .2, 1)` or `steps(4)`.
 - **Color space.** RGB, HSL, Lab, LCH, Linear RGB, Oklab or Oklch. It stays in
   step with the gradient's color mixing in Sketch's Fill panel.
-- **The preview strip.** A Fade or a Layer Blur has no colors to mix: in the
-  color space's place, a strip shows the eased opacity or blur.
+- **The preview strip.** A Fade has no colors to mix: in the color space's
+  place, a strip shows the eased opacity. The Layer Blur tab has neither:
+  the curve shows its blur.
 - **Color Stops.** How many stops the plugin adds, from 3 to 25. More is
   smoother. On Fade and Layer Blur it's called Stops. Until you ease a
   gradient, Fade or Layer Blur, it shows how many stops the layer has; your

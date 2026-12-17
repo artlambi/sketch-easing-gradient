@@ -42,12 +42,9 @@
   /* A big soft glow inside the tile, in dark mode only: a dark shade on a
      light tile reads as a hollow, not a glow */
   --color-curve-glow: transparent;
-  /* The ramp preview: a checkerboard under the Fade, and stripes under
-     the Layer Blur */
+  /* The Fade's preview: a checkerboard under it */
   --color-check-a: #fff;
   --color-check-b: #d9d9d9;
-  --color-blur-stripe: rgba(0, 0, 0, 0.75);
-  --color-blur-gap: rgba(0, 0, 0, 0.08);
   --knobSize: var(--spacer-small);
   --trackStroke: var(--stroke-large);
 }
@@ -98,8 +95,6 @@ input[type='range'] {
     --color-curve-glow: rgba(255, 255, 255, 0.07);
     --color-check-a: #6b6b6b;
     --color-check-b: #555;
-    --color-blur-stripe: rgba(255, 255, 255, 0.75);
-    --color-blur-gap: rgba(255, 255, 255, 0.08);
   }
 }
 

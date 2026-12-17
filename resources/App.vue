@@ -43,14 +43,16 @@
         v-else
         :inert="inert"
       />
-      <!-- On Fade and Blur, the strip shows what the curve does, where the
-           color space would be: they have no colors to mix -->
-      <ramp-preview
-        v-if="$store.state.ramp !== 'gradient'"
+      <!-- Only a gradient has colors to mix. On Fade, a strip shows the
+           eased opacity in the color space's place; a Layer Blur has
+           neither, as a strip of blur added nothing the curve doesn't
+           show. -->
+      <select-color-space
+        v-if="$store.state.ramp === 'gradient'"
         :inert="inert"
       />
-      <select-color-space
-        v-else
+      <ramp-preview
+        v-else-if="$store.state.ramp === 'fade'"
         :inert="inert"
       />
       <!-- Steps set their own stops, two per step: as in the original, the

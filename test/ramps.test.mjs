@@ -10,7 +10,6 @@ import {
   shapeOf,
   withShape,
   fadeGradient,
-  blurSegments,
 } from '../resources/components/helpers/ramps.js'
 
 const P = ['#000000ff', 'linear', '#00000000', 'rgb', 15, null]
@@ -310,29 +309,4 @@ test('fadeGradient rounds long positions and alphas', () => {
 test('fadeGradient has nothing to draw with fewer than 2 stops', () => {
   assert.equal(fadeGradient([]), 'none')
   assert.equal(fadeGradient([stops[0]]), 'none')
-})
-
-test('blurSegments has one segment per stop, 2.5 px times its alpha', () => {
-  assert.deepEqual(blurSegments(stops).map(s => s.blur), [2.5, 1.25, 0])
-  assert.deepEqual(blurSegments([]), [])
-})
-
-test('blurSegments spans each stop from midpoint to midpoint', () => {
-  const uneven = [0, 0.1, 0.5, 1].map(position => ({
-    position,
-    color: [0, 0, 0, 1],
-  }))
-  assert.deepEqual(blurSegments(uneven).map(s => s.width), [5, 25, 45, 25])
-})
-
-test('blurSegments widths add up to 100 and stay valid for steps pairs', () => {
-  const pairs = [0, 0.5, 0.5, 1, 1].map(position => ({
-    position,
-    color: [0, 0, 0, 0.5],
-  }))
-  const widths = blurSegments(pairs).map(s => s.width)
-  assert.deepEqual(widths, [25, 25, 25, 25, 0])
-  assert.ok(widths.every(w => Number.isFinite(w) && w >= 0))
-  assert.equal(widths.reduce((a, b) => a + b), 100)
-  assert.deepEqual(blurSegments([stops[0]]).map(s => s.width), [100])
 })

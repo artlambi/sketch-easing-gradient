@@ -127,7 +127,7 @@ Layout A from the mockups, with the title row between the two tab rows:
 
 | | Gradient | Fade | Blur |
 |---|---|---|---|
-| Row under the easing field | Color Space, as today | A strip previewing the eased opacity, over a checkerboard | A strip previewing the eased blur: a stripe pattern blurred more along it |
+| Row under the easing field | Color Space, as today | A strip previewing the eased opacity, over a checkerboard | None: first built as a stripe pattern blurred more along it, removed after review as it added nothing the curve doesn't show |
 | Stops slider title | Color Stops | Stops | Stops |
 | Copy | as today | CSS only (`mask-image`) | off |
 

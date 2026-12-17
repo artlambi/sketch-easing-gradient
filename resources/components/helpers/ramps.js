@@ -140,24 +140,3 @@ export function fadeGradient(stops) {
   })
   return `linear-gradient(90deg, ${parts.join(', ')})`
 }
-
-// The preview strip's Blur: one segment per stop, with the blur radius in
-// px at that stop (2.5 px is the strip's full blur, which a stop's alpha
-// scales). Each stop owns the span from the midpoint with its left
-// neighbour to the midpoint with its right one (the ends reach 0 and 1), so
-// segments line up with the Fade strip's stops. The widths are in percent.
-// Two stops at one position (steps) leave the pair's first the span before
-// it and its second the span after.
-export const STRIP_BLUR = 2.5
-export function blurSegments(stops) {
-  const round = n => Math.round(n * 100) / 100
-  return stops.map(({ position, color }, i) => {
-    const from = i === 0 ? 0 : (stops[i - 1].position + position) / 2
-    const to =
-      i === stops.length - 1 ? 1 : (position + stops[i + 1].position) / 2
-    return {
-      blur: round(STRIP_BLUR * color[3]),
-      width: round(Math.max(0, to - from) * 100),
-    }
-  })
-}
