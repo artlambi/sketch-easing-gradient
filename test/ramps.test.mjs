@@ -33,6 +33,45 @@ test('rampToShow keeps the current ramp on a reload of the same layer', () => {
   )
 })
 
+test('rampToShow goes to a ramp the layer just got, from an empty tab', () => {
+  assert.equal(
+    rampToShow({
+      ramps: { gradient: null, fade: P, blur: null },
+      current: 'gradient',
+      lastClicked: 'gradient',
+      layerChanged: false,
+      before: { ramps: none, blurUniform: false },
+    }),
+    'fade'
+  )
+})
+
+test('rampToShow stays on a tab with a ramp when another appears', () => {
+  assert.equal(
+    rampToShow({
+      ramps: { gradient: P, fade: P, blur: null },
+      current: 'gradient',
+      lastClicked: 'gradient',
+      layerChanged: false,
+      before: { ramps: { gradient: P, fade: null, blur: null } },
+    }),
+    'gradient'
+  )
+})
+
+test('rampToShow stays on an empty tab when nothing new appears', () => {
+  assert.equal(
+    rampToShow({
+      ramps: { gradient: null, fade: P, blur: null },
+      current: 'gradient',
+      lastClicked: 'gradient',
+      layerChanged: false,
+      before: { ramps: { gradient: null, fade: P, blur: null } },
+    }),
+    'gradient'
+  )
+})
+
 test('rampToShow picks the last clicked ramp on a new layer if it has it', () => {
   assert.equal(
     rampToShow({
@@ -262,7 +301,10 @@ test('fadeGradient rounds long positions and alphas', () => {
     { position: 1 / 3, color: [0, 0, 0, 2 / 3] },
     { position: 1, color: [0, 0, 0, 0] },
   ])
-  assert.equal(out, 'linear-gradient(90deg, rgba(0, 0, 0, 0.667) 33.33%, rgba(0, 0, 0, 0) 100%)')
+  assert.equal(
+    out,
+    'linear-gradient(90deg, rgba(0, 0, 0, 0.667) 33.33%, rgba(0, 0, 0, 0) 100%)'
+  )
 })
 
 test('fadeGradient has nothing to draw with fewer than 2 stops', () => {
@@ -271,10 +313,7 @@ test('fadeGradient has nothing to draw with fewer than 2 stops', () => {
 })
 
 test('blurSegments has one segment per stop, 2.5 px times its alpha', () => {
-  assert.deepEqual(
-    blurSegments(stops).map(s => s.blur),
-    [2.5, 1.25, 0]
-  )
+  assert.deepEqual(blurSegments(stops).map(s => s.blur), [2.5, 1.25, 0])
   assert.deepEqual(blurSegments([]), [])
 })
 
@@ -283,10 +322,7 @@ test('blurSegments spans each stop from midpoint to midpoint', () => {
     position,
     color: [0, 0, 0, 1],
   }))
-  assert.deepEqual(
-    blurSegments(uneven).map(s => s.width),
-    [5, 25, 45, 25]
-  )
+  assert.deepEqual(blurSegments(uneven).map(s => s.width), [5, 25, 45, 25])
 })
 
 test('blurSegments widths add up to 100 and stay valid for steps pairs', () => {

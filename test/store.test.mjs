@@ -201,3 +201,18 @@ test('a held-back edit still lands on its ramp after a tab switch', () => {
   assert.equal(calls[0][0], 'updateLayer')
   assert.equal(JSON.parse(calls[0][1]).ramp, 'fade')
 })
+
+test('a Fade added in Sketch shows on its tab when the Gradient tab is empty', () => {
+  loadNewLayer({ gradient: null, fade: null })
+  assert.equal(state.ramp, 'gradient')
+  whileMuted(() =>
+    store.commit('loadLayer', {
+      ramps: { gradient: null, fade: params(fade), blur: null },
+      blurUniform: false,
+      changed: ['fade'],
+      layerId: state.targetId,
+    })
+  )
+  assert.equal(state.ramp, 'fade')
+  assert.equal(state.timingFunction, 'ease-out')
+})

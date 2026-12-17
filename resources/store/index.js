@@ -412,6 +412,8 @@ export default new Vuex.Store({
     loadLayer(state, { ramps, blurUniform, changed, layerId }) {
       const layerChanged = layerId !== state.targetId
       const stale = layerChanged || !changed ? RAMPS : changed
+      const before = { ramps: state.ramps, blurUniform: state.blurUniform }
+      const shown = state.ramp
       state.targetId = layerId
       state.empty = null
       state.ramps = ramps
@@ -422,13 +424,14 @@ export default new Vuex.Store({
       state.ramp = rampToShow({
         ramps,
         blurUniform: state.blurUniform,
-        current: state.ramp,
+        current: shown,
         lastClicked: state.lastRamp,
         layerChanged,
+        before,
       })
       // A ramp the layer lacks has nothing to load: the editor is dimmed
       if (!ramps[state.ramp]) return
-      if (stale.includes(state.ramp)) {
+      if (stale.includes(state.ramp) || state.ramp !== shown) {
         whileMuted(() => loadParams(state, ramps[state.ramp]))
       } else {
         // Sketch changed another ramp, and maybe this one's shape with it

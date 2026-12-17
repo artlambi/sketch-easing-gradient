@@ -4,19 +4,29 @@
 export const RAMPS = ['gradient', 'fade', 'blur']
 
 // Which tab the panel shows. A reload of the same layer keeps the tab the
-// user is on, even if the layer lacks it, so the panel doesn't jump while
-// they edit. A different layer shows the tab they last clicked if the layer
-// has it, else the first it has, else Gradient. A uniform Layer Blur has no
-// ramp but still counts, because there is something to tell the user about.
+// user is on, so the panel doesn't jump while they edit. Only if that tab
+// is empty and the layer just got a ramp it lacked, such as a Fade added
+// in Sketch, does it go to the new one. A different layer shows the tab
+// they last clicked if the layer has it, else the first it has, else
+// Gradient. A uniform Layer Blur has no ramp but still counts, because
+// there is something to tell the user about. before is the layer's ramps
+// and blurUniform as last shown.
 export function rampToShow({
   ramps,
   blurUniform,
   current,
   lastClicked,
   layerChanged,
+  before,
 }) {
-  if (!layerChanged) return current
-  const has = ramp => !!ramps[ramp] || (ramp === 'blur' && !!blurUniform)
+  const hasIn = (some, uniform) => ramp =>
+    !!some[ramp] || (ramp === 'blur' && !!uniform)
+  const has = hasIn(ramps, blurUniform)
+  if (!layerChanged) {
+    if (has(current) || !before) return current
+    const had = hasIn(before.ramps, before.blurUniform)
+    return RAMPS.find(ramp => has(ramp) && !had(ramp)) || current
+  }
   if (has(lastClicked)) return lastClicked
   return RAMPS.find(has) || 'gradient'
 }
