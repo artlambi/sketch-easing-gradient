@@ -1,7 +1,7 @@
 {
   "name": "Easing Gradient",
   "description":
-    "Supercharge your gradients, Fades and progressive Layer Blurs in Sketch with eased stops, non-linear color mixing and custom color spaces",
+    "Eased gradients, Fades and progressive Layer Blurs, with custom color spaces",
   "icon": "icons/sketch.png",
   "identifier": "com.larsenwork.sketch.easing-gradient",
   "author": "@larsenwork",
