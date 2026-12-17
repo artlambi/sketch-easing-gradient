@@ -3,7 +3,7 @@
   "description":
     "Eased gradients, Fades and progressive Layer Blurs · Originally by @larsenwork",
   "icon": "icons/sketch.png",
-  "identifier": "com.larsenwork.sketch.easing-gradient",
+  "identifier": "com.artlambi.sketch.easing-gradient",
   "author": "@artlambi",
   "homepage": "https://github.com/artlambi/sketch-easing-gradient",
   "compatibleVersion": 100,
