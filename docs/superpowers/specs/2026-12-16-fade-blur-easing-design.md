@@ -109,9 +109,11 @@ Layout A from the mockups, with the title row between the two tab rows:
   and `img-blur-17` (Layer Blur), converted to SVG from Sketch's asset
   catalog as `src/lib/sketch-icons.js` already does for the Copy menu.
   Each has its name as a tooltip and an accessible label.
-- **Their look:** a white pill on the field grey, 135 pt wide, as the
-  easing tabs' track is. This keeps them visibly different from the blue
-  easing tabs below.
+- **Their look:** the easing tabs' own: the chosen tab filled with the
+  accent color on the field grey, 135 pt wide, sliding to the tab you
+  pick. As in Sketch's Color panel, whose top row (the fill type) is the
+  accent segmented control. (First built as a white pill, to set them
+  apart from the easing tabs; changed after review to match Sketch.)
 - **The title row** moves above the easing tabs and is otherwise unchanged:
   `Linear`, `Steps`, or the Curve preset's menu.
 - **The easing tabs** keep their look and motion, stretched to the full
