@@ -57,14 +57,16 @@
         :inert="inert"
       />
       <!-- Steps set their own stops, two per step: as in the original, the
-           stops slider is only on Linear and Curve -->
+           stops slider is only on Linear and Curve. It runs from 3 to 25,
+           stretched to take in a layer's own count before the plugin eases
+           it, such as Sketch's 2. -->
       <slider-field
         v-if="tab !== 'steps'"
         :inert="inert"
         :title="$store.state.ramp === 'gradient' ? 'Color Stops' : 'Stops'"
         :value="Number($store.state.colorStops)"
-        :min="3"
-        :max="25"
+        :min="Math.min(3, Number($store.state.colorStops))"
+        :max="Math.max(25, Number($store.state.colorStops))"
         @change="setColorStops"
       />
     </div>
@@ -112,8 +114,7 @@ export default {
     // The plugin shows the selected layer with setLayer, or says why
     // there's none with showEmpty
     window.showEmpty = reason => {
-      this.$store.state.targetId = null
-      this.$store.state.empty = reason
+      this.$store.commit('showEmpty', reason)
     }
     // The tab last clicked in this Sketch session, sent before the first
     // setLayer

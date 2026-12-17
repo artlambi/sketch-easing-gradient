@@ -255,3 +255,50 @@ test('a ramp not yet eased stays so after a tab round trip', () => {
   store.commit('setTab', 'curve')
   assert.equal(state.colorStops, 15)
 })
+
+test('a tab the layer lacks shows the defaults, not the tab you left', () => {
+  loadNewLayer({
+    gradient: ['#ff0000ff', 'linear', '#0000ffff', 'lrgb', 8, null],
+    fade: null,
+  })
+  assert.equal(Number(state.colorStops), 8)
+  store.commit('setRamp', 'fade')
+  assert.equal(state.timingFunction, 'ease-in-out')
+  assert.equal(Number(state.colorStops), 15)
+  assert.equal(calls.filter(([a]) => a === 'updateLayer').length, 0)
+  // The tab you left comes back as it was
+  store.commit('setRamp', 'gradient')
+  assert.equal(state.timingFunction, 'linear')
+  assert.equal(Number(state.colorStops), 8)
+})
+
+test('another layer without the tab shown shows the defaults', () => {
+  loadNewLayer({
+    gradient: ['#ff0000ff', 'linear', '#0000ffff', 'lrgb', 8, null],
+    fade: null,
+  })
+  layers += 1
+  whileMuted(() =>
+    store.commit('loadLayer', {
+      ramps: { gradient: null, fade: params(fade), blur: null },
+      blurUniform: false,
+      layerId: `layer-${layers}`,
+    })
+  )
+  // It opens on the Fade the layer has; on Gradient it'd show the defaults
+  store.commit('setRamp', 'gradient')
+  assert.equal(state.timingFunction, 'ease-in-out')
+  assert.equal(Number(state.colorStops), 15)
+})
+
+test('no layer selected shows the defaults', () => {
+  loadNewLayer({
+    gradient: ['#ff0000ff', 'linear', '#0000ffff', 'lrgb', 8, null],
+    fade,
+  })
+  store.commit('showEmpty', 'none')
+  assert.equal(state.empty, 'none')
+  assert.equal(state.targetId, null)
+  assert.equal(state.timingFunction, 'ease-in-out')
+  assert.equal(Number(state.colorStops), 15)
+})

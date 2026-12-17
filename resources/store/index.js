@@ -321,6 +321,22 @@ export function loadParams(state, paramsAsString) {
   }
 }
 
+// What the editor shows with nothing to edit: a tab the layer lacks, or no
+// layer. Its dimmed rows show the panel's defaults, not what another layer
+// or tab had. A load, not an edit.
+const BLANK_PARAMS = JSON.stringify([
+  '#000000ff',
+  'ease-in-out',
+  '#00000000',
+  defaultColorSpace,
+  DEFAULT_STOPS,
+  null,
+  false,
+])
+function showBlank(state) {
+  whileMuted(() => loadParams(state, BLANK_PARAMS))
+}
+
 // Shows a ramp the layer has: as you left it, if you have been on its tab
 // since the layer was loaded and Sketch hasn't changed it since, or else as
 // the plugin last sent it. A load, not an edit.
@@ -412,9 +428,18 @@ export default new Vuex.Store({
         state.snapshots[state.ramp] = Object.freeze(editorSnapshot(state))
       }
       state.ramp = ramp
-      if (!missingMessage(ramp, state.ramps, state.blurUniform)) {
+      if (missingMessage(ramp, state.ramps, state.blurUniform)) {
+        showBlank(state)
+      } else {
         showRamp(state, ramp)
       }
+    },
+    // No layer to edit, and why: 'none' or 'multiple'
+    showEmpty(state, reason) {
+      flushDeferred()
+      state.targetId = null
+      state.empty = reason
+      showBlank(state)
     },
     // The layer's ramps, from the plugin: { ramps, blurUniform, changed,
     // layerId }. changed lists the ramps Sketch changed since the plugin
@@ -443,8 +468,12 @@ export default new Vuex.Store({
         layerChanged,
         before,
       })
-      // A ramp the layer lacks has nothing to load: the editor is dimmed
-      if (!ramps[state.ramp]) return
+      // A ramp the layer lacks has nothing to load: the editor is dimmed,
+      // with the defaults
+      if (!ramps[state.ramp]) {
+        showBlank(state)
+        return
+      }
       if (stale.includes(state.ramp) || state.ramp !== shown) {
         whileMuted(() => loadParams(state, ramps[state.ramp]))
       } else {
