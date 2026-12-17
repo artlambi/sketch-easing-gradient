@@ -59,6 +59,34 @@ test('rampToShow stays put for a Layer Blur added uniform', () => {
   )
 })
 
+test('rampToShow goes from a uniform Layer Blur to a Fade just added', () => {
+  assert.equal(
+    rampToShow({
+      ramps: { gradient: null, fade: P, blur: null },
+      blurUniform: true,
+      current: 'blur',
+      lastClicked: 'blur',
+      layerChanged: false,
+      before: { ramps: none, blurUniform: true },
+    }),
+    'fade'
+  )
+})
+
+test('rampToShow stays on a uniform Layer Blur made progressive', () => {
+  assert.equal(
+    rampToShow({
+      ramps: { gradient: null, fade: null, blur: P },
+      blurUniform: false,
+      current: 'blur',
+      lastClicked: 'blur',
+      layerChanged: false,
+      before: { ramps: none, blurUniform: true },
+    }),
+    'blur'
+  )
+})
+
 test('rampToShow goes to a Layer Blur once it is made progressive', () => {
   assert.equal(
     rampToShow({

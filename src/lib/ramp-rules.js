@@ -17,7 +17,9 @@ export function blurRamp(blur) {
 // One ramp read with read(), or fallback if Sketch fails to read it (as it
 // can on a layer mid-change), so the layer's other ramps still load. The
 // poll passes what it read last time, so a failed read isn't taken for the
-// ramp being removed.
+// ramp being removed. To tell a failed read from a ramp that's gone, pass
+// READ_FAILED: undefined wouldn't do, as it gives the default, null.
+export const READ_FAILED = Symbol('read failed')
 export function readRamp(read, fallback = null) {
   try {
     return read()

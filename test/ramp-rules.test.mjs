@@ -4,6 +4,7 @@ import {
   RAMPS,
   blurRamp,
   readRamp,
+  READ_FAILED,
   changedRamps,
 } from '../src/lib/ramp-rules.js'
 
@@ -37,6 +38,17 @@ test('readRamp gives null for a ramp Sketch fails to read', () => {
     }, 'last params'),
     'last params'
   )
+})
+
+test('readRamp tells a failed read from a ramp that is gone', () => {
+  const fail = () => {
+    throw new Error('mid-change')
+  }
+  // After an edit, a failed read must not read as the ramp removed
+  assert.equal(readRamp(fail, READ_FAILED), READ_FAILED)
+  assert.equal(readRamp(() => null, READ_FAILED), null)
+  // undefined gives the default, which is why READ_FAILED exists
+  assert.equal(readRamp(fail, undefined), null)
 })
 
 const params = (start, shape = null) =>

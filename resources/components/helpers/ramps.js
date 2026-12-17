@@ -10,8 +10,9 @@ export const RAMPS = ['gradient', 'fade', 'blur']
 // progressive: a new one starts uniform, with nothing to ease yet. A
 // different layer shows the tab they last clicked if the layer has it,
 // else the first it has, else Gradient. There a uniform Layer Blur counts,
-// because there is something to tell the user about. before is the
-// layer's ramps as last shown.
+// because there is something to tell the user about; on a reload it's as
+// empty as a missing ramp, so a ramp added meanwhile takes over. before is
+// the layer's ramps as last shown.
 export function rampToShow({
   ramps,
   blurUniform,
@@ -22,7 +23,7 @@ export function rampToShow({
 }) {
   const has = ramp => !!ramps[ramp] || (ramp === 'blur' && !!blurUniform)
   if (!layerChanged) {
-    if (has(current) || !before) return current
+    if (ramps[current] || !before) return current
     const added = ramp => !!ramps[ramp] && !before.ramps[ramp]
     return RAMPS.find(added) || current
   }

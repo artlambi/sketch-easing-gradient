@@ -1,6 +1,12 @@
 import * as helpers from './helpers'
 import { findFade, findLayerBlur, layerRamps, rampParamsOf } from './ramps'
-import { RAMPS, blurRamp, changedRamps, readRamp } from './ramp-rules'
+import {
+  RAMPS,
+  READ_FAILED,
+  blurRamp,
+  changedRamps,
+  readRamp,
+} from './ramp-rules'
 
 const dom = require('sketch/dom') // eslint-disable-line import/no-unresolved
 
@@ -125,9 +131,9 @@ export function followSelection(browserWindow, onCheck, onTarget) {
             found.fill,
             found.document
           ),
-        undefined
+        READ_FAILED
       )
-      if (params === undefined) {
+      if (params === READ_FAILED) {
         if (!shown.unread.includes(ramp)) shown.unread.push(ramp)
         return
       }
