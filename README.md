@@ -36,7 +36,7 @@ With nothing to edit, the panel says why, and what to select:
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/readme/empty-dark.png">
-  <img alt="The Easing Gradient panel with nothing selected, saying No Gradient Selected" src="docs/readme/empty-light.png">
+  <img alt="The Easing Gradient panel with nothing selected, saying No Layer Selected" src="docs/readme/empty-light.png">
 </picture>
 
 The panel follows your selection: select another layer and it edits that
