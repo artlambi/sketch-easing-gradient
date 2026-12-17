@@ -1,7 +1,7 @@
 {
   "name": "sketch-easing-gradients",
   "version": "0.11.1",
-  "description": "Eased gradients, Fades and progressive Layer Blurs, with custom color spaces",
+  "description": "Eased gradients, Fades and progressive Layer Blurs · Originally by @larsenwork",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/artlambi/sketch-easing-gradient.git"
@@ -71,6 +71,6 @@
     "js-yaml": "^3.13.1",
     "lodash": "^4.17.11"
   },
-  "author": "larsenwork <andreas@larsenwork.com>",
+  "author": "artlambi",
   "license": "MIT"
 }

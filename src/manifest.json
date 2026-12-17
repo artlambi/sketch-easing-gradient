@@ -1,11 +1,11 @@
 {
   "name": "Easing Gradient",
   "description":
-    "Eased gradients, Fades and progressive Layer Blurs, with custom color spaces",
+    "Eased gradients, Fades and progressive Layer Blurs · Originally by @larsenwork",
   "icon": "icons/sketch.png",
   "identifier": "com.larsenwork.sketch.easing-gradient",
-  "author": "@larsenwork",
-  "authorEmail": "andreas@larsenwork.com",
+  "author": "@artlambi",
+  "homepage": "https://github.com/artlambi/sketch-easing-gradient",
   "compatibleVersion": 100,
   "bundleVersion": 1,
   "commands": [
