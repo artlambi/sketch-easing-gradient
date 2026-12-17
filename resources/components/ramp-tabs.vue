@@ -114,6 +114,8 @@ export default {
   width: calc(100% / 3);
   border-radius: 8px;
   background: var(--color-accent);
+  /* The easing tabs' soft accent shadow, 1 pt down with a 3.5 pt blur */
+  box-shadow: 0 1px 3.5px var(--color-segment-shadow);
 }
 
 /* The same slide as the easing tabs' */
@@ -153,6 +155,7 @@ export default {
    easing tabs do */
 .is-panelInactive .c-rampTabs-fill {
   background: var(--color-segment-inactive);
+  box-shadow: none;
 }
 
 .is-panelInactive .c-rampTabs-tab.is-selected {
